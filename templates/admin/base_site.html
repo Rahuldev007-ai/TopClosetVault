@@ -80,6 +80,13 @@
                   `<a href="/admin/orders/order/">View orders</a>`;
                 toast.classList.add("is-visible");
                 window.setTimeout(() => toast.classList.remove("is-visible"), 8000);
+              } else if (data.event === "new_consignment") {
+                toast.innerHTML =
+                  `<strong>New item submitted!</strong><br>` +
+                  `${document.createTextNode(data.title).textContent}<br>` +
+                  `<a href="/admin/consignments/consignmentitem/${data.item_id}/change/">Review item</a>`;
+                toast.classList.add("is-visible");
+                window.setTimeout(() => toast.classList.remove("is-visible"), 8000);
               }
             } catch (_) {}
           };

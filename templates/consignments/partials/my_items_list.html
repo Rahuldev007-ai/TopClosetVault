@@ -1,0 +1,37 @@
+{% if items %}
+  <div class="row g-4">
+    {% for item in items %}
+      <div class="col-12 col-sm-6 col-lg-4">
+        <article class="tcv-product-card h-100">
+          <a href="{{ item.get_absolute_url }}" class="tcv-product-link">
+            <div class="tcv-product-frame">
+              {% with photo=item.primary_photo %}
+                {% if photo %}
+                  <img src="{{ photo.image.url }}" alt="{{ item.title }}" class="img-fluid tcv-product-img" loading="lazy">
+                {% else %}
+                  <div class="tcv-card-placeholder"><span>{{ item.title|slice:":1" }}</span></div>
+                {% endif %}
+              {% endwith %}
+              <span class="tcv-badge tcv-badge-available">{{ item.get_status_display }}</span>
+            </div>
+            <div class="tcv-product-body">
+              <div class="tcv-product-brand">{{ item.brand.name }}</div>
+              <h2 class="tcv-product-title mb-1">{{ item.title }}</h2>
+              <div class="tcv-product-meta mb-2">{{ item.category.name }} &middot; {{ item.get_condition_display }}</div>
+              <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
+                <span class="tcv-product-price">₹{{ item.expected_price|floatformat:0 }}</span>
+                <span class="tcv-card-cta">View Item</span>
+              </div>
+            </div>
+          </a>
+        </article>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="tcv-empty-box text-center">
+    <h2 class="h3 mb-2">No items yet</h2>
+    <p class="tcv-muted mb-4">Submit a luxury item from your closet to get a valuation offer.</p>
+    <a href="{% url 'consignments:create' %}" class="btn tcv-btn-primary">Sell Your First Item</a>
+  </div>
+{% endif %}

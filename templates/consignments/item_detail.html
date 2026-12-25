@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block live_page %}consignment_detail{% endblock %}
+{% block body_attrs %}data-consignment-id="{{ item.pk }}"{% endblock %}
+{% block title %}{{ item.title }} — My Items{% endblock %}
+{% block content %}
+<section class="tcv-section">
+  <div class="container" id="tcv-consignment-detail-live">
+    {% include "consignments/partials/item_detail_body.html" %}
+  </div>
+</section>
+{% endblock %}

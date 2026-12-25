@@ -99,3 +99,11 @@ RAZORPAY_WEBHOOK_SECRET=your_webhook_secret
 ```powershell
 python manage.py release_expired_reservations
 ```
+
+## Consignment (Sell With Us)
+
+- **Seller Flow**: Logged-in users submit items with 3–8 photos (JPG/PNG/WEBP, max 5 MB) and an optional private purchase bill. Items can be saved as Draft and submitted later.
+- **Process**: `Draft → Submitted → Under Review → Authenticity Check → Price Offered → Accepted → Listed → Sold` (plus `Needs More Details`, `Rejected`, and `Withdrawn`).
+- **Manual Checks**: Staff record manual authenticity checks (`Pass`, `Fail`, `Need More Details`) and valuation offers (price, commission %, expiry date). Failed items cannot be listed.
+- **Earnings & Privacy**: Delivering an order marks the consignment `Sold` and records seller earnings (staff mark earnings `Paid` manually). Purchase bills are private (owner and staff only).
+- **Live Updates**: Sellers get live status updates via `/ws/my-consignments/`; staff get notified about new submissions.

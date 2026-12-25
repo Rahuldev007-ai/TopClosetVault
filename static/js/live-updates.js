@@ -7,6 +7,7 @@
   const pageType = document.body.dataset.livePage || "generic";
   const productSlug = document.body.dataset.productSlug || "";
   const orderNumber = document.body.dataset.orderNumber || "";
+  const consignmentId = document.body.dataset.consignmentId || "";
   const noticeEl = document.getElementById("tcv-live-notice");
   const protocol = window.location.protocol === "https:" ? "wss" : "ws";
 
@@ -100,8 +101,23 @@
     open();
   }
 
+  async function handleConsignmentUpdate(data) {
+    if (!data || data.event !== "consignment_updated") return;
+    let updated = false;
+    if (pageType === "consignments") {
+      updated = (await refreshElement("/consignments/partials/list/", "tcv-consignments-live")) || updated;
+    }
+    if (pageType === "consignment_detail" && consignmentId && String(data.item_id) === consignmentId) {
+      updated = (await refreshElement(`/consignments/${consignmentId}/partials/detail/`, "tcv-consignment-detail-live")) || updated;
+    }
+    if (updated) showNotice("Item status updated live.");
+  }
+
   connectSocket("/ws/updates/", handlePublicUpdate);
   if (pageType === "orders" || pageType === "order_detail") {
     connectSocket("/ws/my-orders/", handleOrderUpdate);
+  }
+  if (pageType === "consignments" || pageType === "consignment_detail") {
+    connectSocket("/ws/my-consignments/", handleConsignmentUpdate);
   }
 })();

@@ -1,0 +1,123 @@
+<a href="{% url 'consignments:index' %}" class="tcv-text-link mb-3">&larr; Back to My Items</a>
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+  <div>
+    <p class="tcv-eyebrow mb-1">{{ item.brand.name }} &middot; {{ item.category.name }}</p>
+    <h1 class="tcv-section-title mb-1">{{ item.title }}</h1>
+    <p class="tcv-muted mb-0">Expected price: ₹{{ item.expected_price|floatformat:0 }} &middot; {{ item.get_condition_display }}</p>
+  </div>
+  <div class="d-flex flex-wrap align-items-center gap-2">
+    <span class="tcv-meta-chip fs-6">{{ item.get_status_display }}</span>
+    {% if item.can_edit %}
+      <a href="{% url 'consignments:edit' pk=item.pk %}" class="btn btn-sm tcv-btn-outline">Edit</a>
+    {% endif %}
+    {% if item.status == "draft" or item.status == "needs_details" %}
+      <form method="post" action="{% url 'consignments:submit' pk=item.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm tcv-btn-primary">Submit Item</button>
+      </form>
+    {% endif %}
+    {% if item.can_withdraw %}
+      <form method="post" action="{% url 'consignments:withdraw' pk=item.pk %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-danger">Withdraw</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if item.staff_note %}
+  <div class="alert alert-info tcv-alert mb-4">
+    <strong>Note from our team:</strong> {{ item.staff_note }}
+  </div>
+{% endif %}
+
+{% if item.valuation_offer %}
+  <div class="tcv-form-card mb-4">
+    <h2 class="h4 mb-3">Price Offer</h2>
+    <div class="row g-3 mb-3">
+      <div class="col-6 col-md-3">
+        <div class="tcv-field-label">Selling Price</div>
+        <div class="fs-5 fw-semibold">₹{{ item.valuation_offer.suggested_price|floatformat:0 }}</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="tcv-field-label">Commission ({{ item.valuation_offer.commission_percent|floatformat:0 }}%)</div>
+        <div class="fs-5">₹{{ item.valuation_offer.commission_amount|floatformat:0 }}</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="tcv-field-label">You Will Get</div>
+        <div class="fs-5 fw-semibold text-success">₹{{ item.valuation_offer.seller_payout|floatformat:0 }}</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="tcv-field-label">Offer Valid Until</div>
+        <div>{{ item.valuation_offer.offer_expires_at|default:"—" }}</div>
+      </div>
+    </div>
+    {% if item.status == "price_offered" %}
+      <div class="d-flex flex-wrap gap-2">
+        <form method="post" action="{% url 'consignments:accept_offer' pk=item.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn tcv-btn-primary">Accept Offer</button>
+        </form>
+        <form method="post" action="{% url 'consignments:reject_offer' pk=item.pk %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-outline-danger">Decline Offer</button>
+        </form>
+      </div>
+    {% endif %}
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-12 col-lg-7">
+    <div class="tcv-form-card mb-4">
+      <h2 class="h4 mb-3">Photos ({{ item.photos.count }})</h2>
+      <div class="d-flex flex-wrap gap-2 mb-3">
+        {% for photo in item.photos.all %}
+          <img src="{{ photo.image.url }}" alt="{{ item.title }}" style="width:110px;height:110px;object-fit:cover;border:1px solid #dfd7c8;">
+        {% empty %}
+          <p class="tcv-muted mb-0">No photos uploaded yet.</p>
+        {% endfor %}
+      </div>
+      {% if item.purchase_bill %}
+        <a href="{% url 'consignments:bill' pk=item.pk %}" target="_blank" class="tcv-text-link">View Private Purchase Bill</a>
+      {% endif %}
+    </div>
+
+    <div class="tcv-form-card">
+      <h2 class="h4 mb-2">Description</h2>
+      <p class="mb-0">{{ item.description|linebreaksbr }}</p>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    {% if item.authenticity_check %}
+      <div class="tcv-form-card mb-4">
+        <h2 class="h4 mb-2">Authenticity Check (Manual)</h2>
+        <p class="mb-1">Result: <strong>{{ item.authenticity_check.get_result_display }}</strong></p>
+        {% if item.authenticity_check.notes %}
+          <p class="tcv-muted small mb-0">{{ item.authenticity_check.notes }}</p>
+        {% endif %}
+      </div>
+    {% endif %}
+
+    <div class="tcv-form-card">
+      <h2 class="h4 mb-3">Status History</h2>
+      {% if item.history.all %}
+        <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+          {% for h in item.history.all %}
+            <li class="border-bottom pb-2">
+              <div class="small fw-semibold">{{ h.old_status|title }} &rarr; {{ h.new_status|title }}</div>
+              {% if h.note %}
+                <div class="small tcv-muted">{{ h.note }}</div>
+              {% endif %}
+              <div class="small tcv-muted">{{ h.changed_at|date:"d M Y, h:i A" }}</div>
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="tcv-muted small mb-0">No status changes yet.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>

@@ -86,3 +86,43 @@ def broadcast_user_order_update(user_id: int, order_number: str, status: str) ->
             },
         },
     )
+
+
+def user_consignments_group(user_id: int) -> str:
+    return f"user_consignments_{user_id}"
+
+
+def broadcast_admin_consignment_notification(item_id: int, title: str) -> None:
+    """Notify staff when a seller submits a new consignment item."""
+    channel_layer = get_channel_layer()
+    if channel_layer is None:
+        return
+    async_to_sync(channel_layer.group_send)(
+        ADMIN_GROUP,
+        {
+            "type": "admin.notification",
+            "payload": {
+                "event": "new_consignment",
+                "item_id": item_id,
+                "title": title,
+            },
+        },
+    )
+
+
+def broadcast_user_consignment_update(user_id: int, item_id: int, status: str) -> None:
+    """Notify only the owning seller when their item status changes."""
+    channel_layer = get_channel_layer()
+    if channel_layer is None:
+        return
+    async_to_sync(channel_layer.group_send)(
+        user_consignments_group(user_id),
+        {
+            "type": "consignment.update",
+            "payload": {
+                "event": "consignment_updated",
+                "item_id": item_id,
+                "status": status,
+            },
+        },
+    )

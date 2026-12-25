@@ -136,6 +136,10 @@ def change_order_status(order: Order, new_status: str, *, by_user: bool = False)
                 Product.objects.filter(pk__in=product_ids).update(status=Product.Status.AVAILABLE)
             elif new_status == Order.Status.DELIVERED:
                 Product.objects.filter(pk__in=product_ids).update(status=Product.Status.SOLD)
+                from consignments.services import record_earning_for_sold_product
+
+                for prod in Product.objects.filter(pk__in=product_ids):
+                    record_earning_for_sold_product(prod, order_number=locked.order_number)
 
     broadcast_public_update("product", action="status_changed")
     broadcast_user_order_update(user_id=locked.user_id, order_number=locked.order_number, status=locked.status)
