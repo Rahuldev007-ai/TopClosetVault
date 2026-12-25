@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Payment Failed — {{ order.order_number }}{% endblock %}
+{% block content %}
+<section class="tcv-section">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-12 col-md-8 col-lg-6 text-center">
+        <span class="tcv-meta-chip mb-3 d-inline-block">Test Mode</span>
+        <h1 class="tcv-section-title mb-3">Payment Failed</h1>
+        <p class="tcv-section-lead mb-4">
+          Your payment for order <strong>{{ order.order_number }}</strong> did not go through. No worries — you can try again.
+        </p>
+        <div class="d-flex flex-wrap justify-content-center gap-3">
+          {% if order.can_retry_payment %}
+            <a href="{% url 'orders:pay' order_number=order.order_number %}" class="btn tcv-btn-primary">Retry Payment</a>
+          {% endif %}
+          <a href="{{ order.get_absolute_url }}" class="btn tcv-btn-outline">View Order Details</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

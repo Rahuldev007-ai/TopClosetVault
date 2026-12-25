@@ -160,3 +160,13 @@ MEDIA_ROOT = BASE_DIR / "media"
 
 # Default primary key field type.
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Razorpay TEST MODE settings (loaded from .env; never expose secrets to templates/JS).
+RAZORPAY_KEY_ID = os.getenv("RAZORPAY_KEY_ID", "").strip()
+RAZORPAY_KEY_SECRET = os.getenv("RAZORPAY_KEY_SECRET", "").strip()
+RAZORPAY_WEBHOOK_SECRET = os.getenv("RAZORPAY_WEBHOOK_SECRET", "").strip()
+if RAZORPAY_KEY_ID and not RAZORPAY_KEY_ID.startswith("rzp_test_"):
+    raise ImproperlyConfigured(
+        "Only Razorpay TEST keys starting with 'rzp_test_' are allowed in this project."
+    )
+RESERVATION_MINUTES = 15

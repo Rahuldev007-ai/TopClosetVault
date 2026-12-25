@@ -1,7 +1,10 @@
 """Atomic, SQLite-safe order placement and status transitions."""
+from datetime import timedelta
 from decimal import Decimal
 
+from django.conf import settings
 from django.db import transaction
+from django.utils import timezone
 
 from cart.models import CartItem
 from catalog.models import Product
@@ -18,13 +21,30 @@ class OrderError(Exception):
     """Friendly business error shown to the user."""
 
 
-def place_order_from_cart(user, cart, address_data: dict, idempotency_key: str) -> Order:
+def place_order_from_cart(
+    user,
+    cart,
+    address_data: dict,
+    idempotency_key: str,
+    payment_method: str = Order.PaymentMethod.COD,
+) -> Order:
     """Create an order atomically and reserve every item so two users cannot buy the same product."""
     # Double-click safety: return the existing order if this key was already used.
     if idempotency_key:
         existing = Order.objects.filter(user=user, idempotency_key=idempotency_key).first()
         if existing:
             return existing
+
+    if payment_method not in {Order.PaymentMethod.COD, Order.PaymentMethod.ONLINE}:
+        payment_method = Order.PaymentMethod.COD
+
+    is_online = payment_method == Order.PaymentMethod.ONLINE
+    payment_status = Order.PaymentStatus.PENDING if is_online else Order.PaymentStatus.UNPAID
+    expires_at = (
+        timezone.now() + timedelta(minutes=getattr(settings, "RESERVATION_MINUTES", 15))
+        if is_online
+        else None
+    )
 
     with transaction.atomic():
         cart_items = list(
@@ -52,7 +72,9 @@ def place_order_from_cart(user, cart, address_data: dict, idempotency_key: str) 
         order = Order.objects.create(
             user=user,
             status=Order.Status.PLACED,
-            payment_method="cod",
+            payment_method=payment_method,
+            payment_status=payment_status,
+            reservation_expires_at=expires_at,
             total_amount=total,
             idempotency_key=idempotency_key or None,
             shipping_label=address_data["label"],

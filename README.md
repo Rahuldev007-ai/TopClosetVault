@@ -74,3 +74,28 @@ python manage.py test
 - **Checkout & Orders**: Requires login, uses saved or new delivery address, calculates totals on the server, prevents double-click duplicates, and marks items `Reserved` atomically so two users cannot buy the same item.
 - **Order Rules**: Valid transitions only (`Placed → Confirmed → Shipped → Delivered`). Delivered marks items `Sold`. Users can cancel before `Shipped`, making items `Available` again.
 - **Live Updates**: Private `/ws/my-orders/` updates only a user's own orders; staff receive live alerts when new orders arrive.
+
+## Razorpay Test Mode Setup
+
+This project **only** accepts Razorpay test keys starting with `rzp_test_`. Never commit your secrets to GitHub.
+
+1. Sign in to the [Razorpay Dashboard](https://dashboard.razorpay.com/) and switch to **Test Mode**.
+2. Go to **Settings → API Keys** and generate a test Key ID (`rzp_test_...`) and Key Secret.
+3. Add them to your local `.env` file:
+
+```env
+RAZORPAY_KEY_ID=rzp_test_your_key_id
+RAZORPAY_KEY_SECRET=your_key_secret
+RAZORPAY_WEBHOOK_SECRET=your_webhook_secret
+```
+
+4. For local webhook testing, expose port `8000` using a public tunnel (such as `ngrok http 8000` or Cloudflare Tunnel), then add this webhook URL in **Settings → Webhooks**:
+   - URL: `https://<your-tunnel-domain>/orders/webhooks/razorpay/`
+   - Events: `payment.captured`, `order.paid`, `payment.failed`
+   - Set the same secret in `RAZORPAY_WEBHOOK_SECRET`.
+5. On checkout, choose **Pay Online (Razorpay — Test Mode)** and use Razorpay's current official test card or test UPI details from the Razorpay docs.
+6. Release expired unpaid 15-minute reservations anytime with:
+
+```powershell
+python manage.py release_expired_reservations
+```

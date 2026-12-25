@@ -67,8 +67,46 @@
           </div>
 
           <div class="tcv-form-card">
-            <h2 class="h4 mb-2">2. Payment Method</h2>
-            <p class="mb-0"><strong>Cash on Delivery (COD)</strong> — Pay when your order arrives. Online payment is not enabled yet.</p>
+            <div class="d-flex align-items-center justify-content-between gap-2 mb-3">
+              <h2 class="h4 mb-0">2. Payment Method</h2>
+              <span class="tcv-meta-chip">Test Mode</span>
+            </div>
+
+            <div class="d-flex flex-column gap-2">
+              <label class="border p-3 d-flex align-items-start gap-2" style="cursor:pointer;">
+                <input
+                  type="radio"
+                  name="payment_method"
+                  value="online"
+                  class="form-check-input mt-1"
+                  {% if not online_enabled %}disabled{% else %}checked{% endif %}
+                >
+                <span>
+                  <strong>Pay Online (Razorpay — Test Mode)</strong><br>
+                  <span class="tcv-muted small">
+                    {% if online_enabled %}
+                      Use Razorpay test details. Items are held for 15 minutes while you pay.
+                    {% else %}
+                      Not set up yet. Add your <code>rzp_test_</code> keys in <code>.env</code>.
+                    {% endif %}
+                  </span>
+                </span>
+              </label>
+
+              <label class="border p-3 d-flex align-items-start gap-2" style="cursor:pointer;">
+                <input
+                  type="radio"
+                  name="payment_method"
+                  value="cod"
+                  class="form-check-input mt-1"
+                  {% if not online_enabled %}checked{% endif %}
+                >
+                <span>
+                  <strong>Cash on Delivery (COD)</strong><br>
+                  <span class="tcv-muted small">Pay when your order arrives.</span>
+                </span>
+              </label>
+            </div>
           </div>
         </div>
 
@@ -89,7 +127,7 @@
               <span>₹{{ total|floatformat:0 }}</span>
             </div>
 
-            <button type="submit" class="btn tcv-btn-primary w-100" id="placeOrderBtn">Place Order (Cash on Delivery)</button>
+            <button type="submit" class="btn tcv-btn-primary w-100" id="placeOrderBtn">Continue to Payment</button>
             <div id="checkoutLoading" class="tcv-muted small text-center mt-2" hidden>Placing your order, please wait...</div>
           </div>
         </div>
