@@ -67,3 +67,10 @@ python manage.py test
 - **Profile & Addresses**: Edit profile details, add/edit/delete addresses with 6-digit Indian PIN code checks, and choose one default address.
 - **Wishlist**: Save and remove products. When an admin changes a product to Reserved or Sold, open wishlist pages update live without refreshing.
 - **Admin**: Manage users (with Block / Unblock actions), addresses, and wishlists from `/admin/`.
+
+## Shopping Cart & Orders (Cash on Delivery)
+
+- **Cart**: Add or remove Available products (always quantity 1), move items to wishlist, and keep guest cart items after logging in.
+- **Checkout & Orders**: Requires login, uses saved or new delivery address, calculates totals on the server, prevents double-click duplicates, and marks items `Reserved` atomically so two users cannot buy the same item.
+- **Order Rules**: Valid transitions only (`Placed → Confirmed → Shipped → Delivered`). Delivered marks items `Sold`. Users can cancel before `Shipped`, making items `Available` again.
+- **Live Updates**: Private `/ws/my-orders/` updates only a user's own orders; staff receive live alerts when new orders arrive.

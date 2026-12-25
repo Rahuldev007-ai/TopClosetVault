@@ -1,11 +1,12 @@
-"""Template context processor exposing live site settings and navigation."""
+"""Template context processor exposing live site settings, navigation, and cart count."""
+from cart.utils import get_cart_count
 from catalog.models import Category
 
 from .models import SiteSettings
 
 
 def site_context(request):
-    """Provide website settings and menu categories on every page."""
+    """Provide website settings, menu categories, and cart count on every page."""
     try:
         site_settings = SiteSettings.load()
     except Exception:
@@ -21,4 +22,5 @@ def site_context(request):
     return {
         "site_settings": site_settings,
         "footer_categories": footer_categories,
+        "cart_count": get_cart_count(request),
     }

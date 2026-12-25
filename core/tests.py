@@ -91,7 +91,6 @@ class ProjectSetupTests(TestCase):
             "accounts:password_reset",
             "catalog:index",
             "cart:index",
-            "orders:index",
             "consignments:index",
             "authenticity:index",
             "valuation:index",
@@ -100,10 +99,11 @@ class ProjectSetupTests(TestCase):
             response = self.client.get(reverse(route))
             self.assertEqual(response.status_code, 200, f"Route '{route}' did not return 200.")
 
-        # Private account route redirects anonymous visitors to Log In.
-        acct_resp = self.client.get(reverse("accounts:index"))
-        self.assertEqual(acct_resp.status_code, 302)
-        self.assertIn(reverse("accounts:login"), acct_resp["Location"])
+        # Private account and order routes redirect anonymous visitors to Log In.
+        for private_route in ["accounts:index", "orders:index"]:
+            resp = self.client.get(reverse(private_route))
+            self.assertEqual(resp.status_code, 302)
+            self.assertIn(reverse("accounts:login"), resp["Location"])
 
     def test_admin_login_page(self):
         response = self.client.get(reverse("admin:login"))

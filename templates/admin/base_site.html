@@ -72,6 +72,14 @@
               const data = JSON.parse(event.data);
               if (data.event === "new_contact_message") {
                 showToast(data.subject, data.sender, data.unread_count);
+              } else if (data.event === "new_order") {
+                toast.innerHTML =
+                  `<strong>New order placed!</strong><br>` +
+                  `${document.createTextNode(data.order_number).textContent} &middot; ` +
+                  `${document.createTextNode(data.customer).textContent} (${document.createTextNode(data.total).textContent})<br>` +
+                  `<a href="/admin/orders/order/">View orders</a>`;
+                toast.classList.add("is-visible");
+                window.setTimeout(() => toast.classList.remove("is-visible"), 8000);
               }
             } catch (_) {}
           };

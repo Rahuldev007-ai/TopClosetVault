@@ -54,6 +54,16 @@
     </div>
 
     <div class="d-flex flex-wrap gap-3">
+      {% if product.status == "available" %}
+        <form method="post" action="{% url 'cart:add' product_id=product.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{% url 'cart:index' %}">
+          <button type="submit" class="btn tcv-btn-primary">Add to Cart</button>
+        </form>
+      {% else %}
+        <button type="button" class="btn btn-secondary" disabled>{{ product.get_status_display }}</button>
+      {% endif %}
+
       {% if request.user.is_authenticated %}
         {% if in_wishlist %}
           <form method="post" action="{% url 'accounts:wishlist_remove' product_id=product.pk %}">
@@ -65,11 +75,11 @@
           <form method="post" action="{% url 'accounts:wishlist_add' product_id=product.pk %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{{ product.get_absolute_url }}">
-            <button type="submit" class="btn tcv-btn-primary">Save to Wishlist</button>
+            <button type="submit" class="btn tcv-btn-outline">Save to Wishlist</button>
           </form>
         {% endif %}
       {% else %}
-        <a href="{% url 'accounts:login' %}?next={{ product.get_absolute_url }}" class="btn tcv-btn-primary">Log In to Save</a>
+        <a href="{% url 'accounts:login' %}?next={{ product.get_absolute_url }}" class="btn tcv-btn-outline">Log In to Save</a>
       {% endif %}
       <a href="{% url 'core:contact' %}" class="btn tcv-btn-outline">Ask About This Item</a>
     </div>

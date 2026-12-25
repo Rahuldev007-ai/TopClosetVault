@@ -83,6 +83,10 @@ def login_view(request: HttpRequest) -> HttpResponse:
         form = EmailLoginForm(request=request, data=request.POST)
         if form.is_valid():
             cache.delete(cache_key)
+            # Save the guest session key before login() cycles the session.
+            pre_login_key = request.session.session_key
+            if pre_login_key:
+                request.session["pre_login_session_key"] = pre_login_key
             login(request, form.get_user())
             messages.success(request, "You are now logged in.")
             return redirect(next_url or "accounts:index")

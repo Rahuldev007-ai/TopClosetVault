@@ -6,10 +6,14 @@ PUBLIC_GROUP = "site_updates"
 ADMIN_GROUP = "admin_notifications"
 
 
+def user_orders_group(user_id: int) -> str:
+    return f"user_orders_{user_id}"
+
+
 def broadcast_public_update(scope: str, action: str = "changed", slug: str = "") -> None:
     """Notify open visitor pages that public content changed.
 
-    Never send private data, contact messages, or Draft product details here.
+    Never send private data, contact messages, orders, or Draft product details here.
     """
     channel_layer = get_channel_layer()
     if channel_layer is None:
@@ -42,6 +46,43 @@ def broadcast_admin_notification(message_subject: str, sender_name: str, unread_
                 "subject": message_subject,
                 "sender": sender_name,
                 "unread_count": unread_count,
+            },
+        },
+    )
+
+
+def broadcast_admin_order_notification(order_number: str, customer_name: str, total_amount: str) -> None:
+    """Notify signed-in staff when a new order is placed."""
+    channel_layer = get_channel_layer()
+    if channel_layer is None:
+        return
+    async_to_sync(channel_layer.group_send)(
+        ADMIN_GROUP,
+        {
+            "type": "admin.notification",
+            "payload": {
+                "event": "new_order",
+                "order_number": order_number,
+                "customer": customer_name,
+                "total": total_amount,
+            },
+        },
+    )
+
+
+def broadcast_user_order_update(user_id: int, order_number: str, status: str) -> None:
+    """Notify only the owning user when one of their orders changes status."""
+    channel_layer = get_channel_layer()
+    if channel_layer is None:
+        return
+    async_to_sync(channel_layer.group_send)(
+        user_orders_group(user_id),
+        {
+            "type": "order.update",
+            "payload": {
+                "event": "order_updated",
+                "order_number": order_number,
+                "status": status,
             },
         },
     )

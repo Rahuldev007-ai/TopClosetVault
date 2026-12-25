@@ -6,11 +6,10 @@
 
   const pageType = document.body.dataset.livePage || "generic";
   const productSlug = document.body.dataset.productSlug || "";
+  const orderNumber = document.body.dataset.orderNumber || "";
   const noticeEl = document.getElementById("tcv-live-notice");
   const protocol = window.location.protocol === "https:" ? "wss" : "ws";
-  const wsUrl = `${protocol}://${window.location.host}/ws/updates/`;
 
-  let retryDelay = 1000;
   let noticeTimer = null;
 
   function showNotice(text) {
@@ -36,65 +35,73 @@
         target.innerHTML = html;
         return true;
       }
-    } catch (_) {
-      // Ignore temporary fetch failures.
-    }
+    } catch (_) {}
     return false;
   }
 
-  async function handleUpdate(data) {
+  async function handlePublicUpdate(data) {
     if (!data || data.event !== "content_updated") return;
-
     const scope = data.scope;
     let updated = false;
 
-    if (scope === "site" || scope === "catalog") {
-      const h = await refreshElement("/partials/header/", "tcv-header-live");
-      const f = await refreshElement("/partials/footer/", "tcv-footer-live");
-      updated = updated || h || f;
+    if (scope === "site" || scope === "catalog" || scope === "product") {
+      updated = (await refreshElement("/partials/header/", "tcv-header-live")) || updated;
+      if (scope === "site" || scope === "catalog") {
+        updated = (await refreshElement("/partials/footer/", "tcv-footer-live")) || updated;
+      }
     }
 
     if (pageType === "home" && (scope === "home" || scope === "catalog" || scope === "product" || scope === "site")) {
       updated = (await refreshElement("/partials/home/", "tcv-home-live")) || updated;
     }
-
     if (pageType === "catalog" && (scope === "catalog" || scope === "product")) {
-      const query = window.location.search || "";
-      updated = (await refreshElement(`/catalog/partials/list/${query}`, "tcv-catalog-live")) || updated;
+      updated = (await refreshElement(`/catalog/partials/list/${window.location.search || ""}`, "tcv-catalog-live")) || updated;
     }
-
     if (pageType === "product" && productSlug && (scope === "product" || scope === "catalog")) {
       updated = (await refreshElement(`/catalog/partials/detail/${productSlug}/`, "tcv-product-live")) || updated;
     }
-
     if (pageType === "wishlist" && (scope === "product" || scope === "catalog")) {
       updated = (await refreshElement("/accounts/wishlist/partials/items/", "tcv-wishlist-live")) || updated;
     }
-
-    if (updated) {
-      showNotice("Page updated live.");
+    if (pageType === "cart" && (scope === "product" || scope === "catalog")) {
+      updated = (await refreshElement("/cart/partials/body/", "tcv-cart-live")) || updated;
     }
+
+    if (updated) showNotice("Page updated live.");
   }
 
-  function connect() {
-    const socket = new WebSocket(wsUrl);
-
-    socket.onopen = () => {
-      retryDelay = 1000;
-    };
-
-    socket.onmessage = (event) => {
-      try {
-        const data = JSON.parse(event.data);
-        handleUpdate(data);
-      } catch (_) {}
-    };
-
-    socket.onclose = () => {
-      window.setTimeout(connect, retryDelay);
-      retryDelay = Math.min(retryDelay * 2, 15000);
-    };
+  async function handleOrderUpdate(data) {
+    if (!data || data.event !== "order_updated") return;
+    let updated = false;
+    if (pageType === "orders") {
+      updated = (await refreshElement("/orders/partials/list/", "tcv-orders-live")) || updated;
+    }
+    if (pageType === "order_detail" && orderNumber && data.order_number === orderNumber) {
+      updated = (await refreshElement(`/orders/${orderNumber}/partials/detail/`, "tcv-order-detail-live")) || updated;
+    }
+    if (updated) showNotice("Order status updated live.");
   }
 
-  connect();
+  function connectSocket(path, onMessage) {
+    let retryDelay = 1000;
+    function open() {
+      const socket = new WebSocket(`${protocol}://${window.location.host}${path}`);
+      socket.onopen = () => { retryDelay = 1000; };
+      socket.onmessage = (event) => {
+        try {
+          onMessage(JSON.parse(event.data));
+        } catch (_) {}
+      };
+      socket.onclose = () => {
+        window.setTimeout(open, retryDelay);
+        retryDelay = Math.min(retryDelay * 2, 15000);
+      };
+    }
+    open();
+  }
+
+  connectSocket("/ws/updates/", handlePublicUpdate);
+  if (pageType === "orders" || pageType === "order_detail") {
+    connectSocket("/ws/my-orders/", handleOrderUpdate);
+  }
 })();

@@ -1,0 +1,51 @@
+<a href="{% url 'orders:index' %}" class="tcv-text-link mb-3">&larr; Back to My Orders</a>
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+  <div>
+    <p class="tcv-eyebrow mb-1">Order Details</p>
+    <h1 class="tcv-section-title mb-1">{{ order.order_number }}</h1>
+    <p class="tcv-muted mb-0">Placed on {{ order.created_at|date:"d M Y, h:i A" }} &middot; Cash on Delivery</p>
+  </div>
+  <div class="d-flex align-items-center gap-3">
+    <span class="tcv-meta-chip fs-6">{{ order.get_status_display }}</span>
+    {% if order.can_cancel %}
+      <form method="post" action="{% url 'orders:cancel' order_number=order.order_number %}">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-outline-danger">Cancel Order</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-8">
+    <div class="tcv-form-card">
+      <h2 class="h4 mb-3">Items</h2>
+      {% for item in order.items.all %}
+        <div class="d-flex justify-content-between gap-3 py-3 {% if not forloop.last %}border-bottom{% endif %}">
+          <div>
+            <div class="tcv-product-brand">{{ item.brand_name }}</div>
+            <div class="fw-semibold">{{ item.product_name }}</div>
+            <div class="tcv-muted small">{{ item.category_name }} &middot; {{ item.condition_label }} &middot; Qty: 1</div>
+          </div>
+          <div class="fw-semibold">₹{{ item.price|floatformat:0 }}</div>
+        </div>
+      {% endfor %}
+      <hr>
+      <div class="d-flex justify-content-between fw-semibold fs-5">
+        <span>Total</span>
+        <span>₹{{ order.total_amount|floatformat:0 }}</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-4">
+    <div class="tcv-form-card">
+      <h2 class="h4 mb-3">Delivery Address</h2>
+      <p class="mb-1"><strong>{{ order.shipping_label }}</strong> — {{ order.shipping_full_name }}</p>
+      <p class="mb-1">{{ order.shipping_street }}</p>
+      <p class="mb-1">{{ order.shipping_city }}, {{ order.shipping_state }} — {{ order.shipping_pincode }}</p>
+      <p class="tcv-muted small mb-0">Mobile: {{ order.shipping_phone }}</p>
+    </div>
+  </div>
+</div>

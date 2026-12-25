@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block live_page %}order_detail{% endblock %}
+{% block body_attrs %}data-order-number="{{ order.order_number }}"{% endblock %}
+{% block title %}Order {{ order.order_number }} — {{ site_settings.site_name|default:"TopClosetVault" }}{% endblock %}
+{% block content %}
+<section class="tcv-section">
+  <div class="container" id="tcv-order-detail-live">
+    {% include "orders/partials/order_detail_body.html" %}
+  </div>
+</section>
+{% endblock %}

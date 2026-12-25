@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% block title %}Checkout — {{ site_settings.site_name|default:"TopClosetVault" }}{% endblock %}
+{% block content %}
+<section class="tcv-section">
+  <div class="container">
+    <p class="tcv-eyebrow mb-2">Step 1: Address &middot; Step 2: Review &middot; Step 3: Place Order</p>
+    <h1 class="tcv-section-title mb-4">Checkout</h1>
+
+    <form method="post" action="{% url 'orders:checkout' %}" id="checkoutForm" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="idempotency_key" value="{{ idempotency_key }}">
+
+      <div class="row g-4">
+        <div class="col-12 col-lg-7">
+          <div class="tcv-form-card mb-4">
+            <h2 class="h4 mb-3">1. Delivery Address</h2>
+
+            {% if addresses %}
+              <div class="d-flex flex-column gap-2 mb-3">
+                {% for addr in addresses %}
+                  <label class="border p-3 d-flex align-items-start gap-2" style="cursor:pointer;">
+                    <input
+                      type="radio"
+                      name="address_id"
+                      value="{{ addr.pk }}"
+                      class="form-check-input mt-1"
+                      {% if default_address and addr.pk == default_address.pk %}checked{% endif %}
+                    >
+                    <span>
+                      <strong>{{ addr.label }}</strong> — {{ addr.full_name }}<br>
+                      <span class="tcv-muted small">{{ addr.street }}, {{ addr.city }}, {{ addr.state }} — {{ addr.pincode }} | {{ addr.phone }}</span>
+                    </span>
+                  </label>
+                {% endfor %}
+
+                <label class="border p-3 d-flex align-items-center gap-2" style="cursor:pointer;">
+                  <input type="radio" name="address_id" value="new" class="form-check-input" id="useNewAddressRadio">
+                  <span><strong>Use a new address</strong></span>
+                </label>
+              </div>
+            {% else %}
+              <input type="hidden" name="address_id" value="new">
+            {% endif %}
+
+            <div id="newAddressFields" {% if addresses %}hidden{% endif %}>
+              <div class="row g-3 mt-1">
+                {% for field in address_form %}
+                  {% if field.field.widget.input_type == "checkbox" %}
+                    <div class="col-12">
+                      <div class="form-check">
+                        {{ field }}
+                        <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label>
+                      </div>
+                    </div>
+                  {% else %}
+                    <div class="col-12 col-md-6">
+                      <label for="{{ field.id_for_label }}" class="form-label tcv-label">{{ field.label }}</label>
+                      {{ field }}
+                      {% if field.errors %}
+                        <div class="invalid-feedback d-block">{{ field.errors|join:", " }}</div>
+                      {% endif %}
+                    </div>
+                  {% endif %}
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+
+          <div class="tcv-form-card">
+            <h2 class="h4 mb-2">2. Payment Method</h2>
+            <p class="mb-0"><strong>Cash on Delivery (COD)</strong> — Pay when your order arrives. Online payment is not enabled yet.</p>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-5">
+          <div class="tcv-form-card">
+            <h2 class="h4 mb-3">3. Order Summary</h2>
+            <div class="d-flex flex-column gap-2 mb-3">
+              {% for item in items %}
+                <div class="d-flex justify-content-between gap-2 small">
+                  <span>{{ item.product.name }} (Qty 1)</span>
+                  <span class="fw-semibold">₹{{ item.product.price|floatformat:0 }}</span>
+                </div>
+              {% endfor %}
+            </div>
+            <hr>
+            <div class="d-flex justify-content-between fw-semibold fs-5 mb-4">
+              <span>Total</span>
+              <span>₹{{ total|floatformat:0 }}</span>
+            </div>
+
+            <button type="submit" class="btn tcv-btn-primary w-100" id="placeOrderBtn">Place Order (Cash on Delivery)</button>
+            <div id="checkoutLoading" class="tcv-muted small text-center mt-2" hidden>Placing your order, please wait...</div>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const newFields = document.getElementById("newAddressFields");
+    const radios = document.querySelectorAll('input[name="address_id"]');
+    function syncNewFields() {
+      if (!newFields) return;
+      const selected = document.querySelector('input[name="address_id"]:checked');
+      newFields.hidden = !(selected && selected.value === "new");
+    }
+    radios.forEach((r) => r.addEventListener("change", syncNewFields));
+    syncNewFields();
+
+    const form = document.getElementById("checkoutForm");
+    const btn = document.getElementById("placeOrderBtn");
+    const loading = document.getElementById("checkoutLoading");
+    let submitted = false;
+    if (form && btn) {
+      form.addEventListener("submit", (event) => {
+        if (submitted) {
+          event.preventDefault();
+          return;
+        }
+        submitted = true;
+        btn.disabled = true;
+        btn.textContent = "Placing order...";
+        if (loading) loading.hidden = false;
+      });
+    }
+  });
+</script>
+{% endblock %}

@@ -48,6 +48,14 @@
 
       <div class="col-12 col-md-4">
         <div class="tcv-form-card h-100">
+          <h2 class="h4 mb-2">My Orders</h2>
+          <p class="tcv-muted small mb-3">Track your orders and cancel before shipping.</p>
+          <a href="{% url 'orders:index' %}" class="tcv-text-link">View Orders</a>
+        </div>
+      </div>
+
+      <div class="col-12 col-md-4">
+        <div class="tcv-form-card h-100">
           <h2 class="h4 mb-2">Password</h2>
           <p class="tcv-muted small mb-3">Change your password anytime to keep your account safe.</p>
           <a href="{% url 'accounts:password_change' %}" class="tcv-text-link">Change Password</a>
