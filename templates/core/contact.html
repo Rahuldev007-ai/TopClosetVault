@@ -40,7 +40,7 @@
       </div>
 
       <div class="col-12 col-lg-7">
-        <form method="post" action="{% url 'core:contact' %}" class="tcv-form-card" id="contactForm" novalidate>
+        <form method="post" action="{% url 'core:contact' %}" class="tcv-form-card" id="contactForm" novalidate data-guard-submit>
           {% csrf_token %}
 
           <!-- Hidden spam check field. Do not fill out. -->

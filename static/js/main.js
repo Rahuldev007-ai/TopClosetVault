@@ -1,4 +1,4 @@
-/* TopClosetVault — Interactive helpers, toast notifications & form validation */
+/* TopClosetVault — Global toasts, skeleton loaders & strict real-time input validation */
 window.tcvToast = function (message, type = "info") {
   const container = document.getElementById("tcv-toast-container");
   if (!container || !message) return;
@@ -43,8 +43,88 @@ window.tcvRenderSkeleton = function (element, count = 4) {
   element.innerHTML = `<div class="tcv-skeleton-wrap" aria-label="Loading">${cards.join("")}</div>`;
 };
 
+const LETTERS_ONLY_FIELDS = new Set(["name", "first_name", "last_name", "full_name", "city", "state"]);
+const DIGITS_ONLY_FIELDS = new Set(["phone", "pincode"]);
+const NUMBER_ONLY_FIELDS = new Set(["min_price", "max_price", "expected_price", "price"]);
+
+function getFieldRule(input) {
+  const name = (input.name || "").toLowerCase();
+  if (input.dataset.rule) return input.dataset.rule;
+  if (LETTERS_ONLY_FIELDS.has(name)) return "letters";
+  if (DIGITS_ONLY_FIELDS.has(name)) return "digits";
+  if (NUMBER_ONLY_FIELDS.has(name) || input.type === "number") return "number";
+  if (input.type === "email" || name === "email") return "email";
+  return "";
+}
+
+function getOrCreateErrorEl(input) {
+  const scope = input.closest("form") || document;
+  const key = `client-err-${input.name || input.id || Math.random().toString(36).slice(2)}`;
+  let el = scope.querySelector(`[data-err-for="${key}"]`);
+  if (!el) {
+    el = document.createElement("div");
+    el.className = "invalid-feedback d-block";
+    el.dataset.errFor = key;
+    const container = input.closest(".mb-3, .col-12, .col-md-6, .col-6") || input.parentNode;
+    container.appendChild(el);
+  }
+  return el;
+}
+
+function clearFieldError(input) {
+  const scope = input.closest("form") || document;
+  const key = `client-err-${input.name || input.id}`;
+  const el = scope.querySelector(`[data-err-for="${key}"]`);
+  if (el) el.remove();
+  input.classList.remove("is-invalid");
+}
+
+function setFieldError(input, message) {
+  input.classList.add("is-invalid");
+  getOrCreateErrorEl(input).textContent = message;
+}
+
+function validateInputValue(input) {
+  if (input.type === "hidden" || input.type === "submit" || input.type === "checkbox" || input.type === "radio" || input.type === "file") {
+    return true;
+  }
+  const rule = getFieldRule(input);
+  const val = (input.value || "").trim();
+  clearFieldError(input);
+
+  if (input.hasAttribute("required") && !val) {
+    setFieldError(input, "This field is required.");
+    return false;
+  }
+  if (rule === "letters" && val && /[^A-Za-z\s'.-]/.test(val)) {
+    setFieldError(input, "Only letters are allowed — numbers cannot be typed here.");
+    return false;
+  }
+  if (rule === "email" && val && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+    setFieldError(input, "Enter a valid email address, like name@example.com.");
+    return false;
+  }
+  if (input.name === "phone" && val && !/^(\+91[\s-]?)?[6-9]\d{9}$/.test(val)) {
+    setFieldError(input, "Enter a valid 10-digit Indian mobile number.");
+    return false;
+  }
+  if (input.name === "pincode" && val && !/^[1-9]\d{5}$/.test(val)) {
+    setFieldError(input, "Enter a valid 6-digit Indian PIN code.");
+    return false;
+  }
+  if (rule === "number" && val && Number(val) < 0) {
+    setFieldError(input, "Enter a valid positive number.");
+    return false;
+  }
+  if (input.hasAttribute("minlength") && val.length < parseInt(input.getAttribute("minlength"), 10)) {
+    setFieldError(input, `Please enter at least ${input.getAttribute("minlength")} characters.`);
+    return false;
+  }
+  return true;
+}
+
 document.addEventListener("DOMContentLoaded", () => {
-  // Sticky header subtle shadow.
+  // Sticky header shadow.
   const header = document.querySelector(".tcv-header");
   if (header) {
     const toggleHeaderShadow = () => header.classList.toggle("is-scrolled", window.scrollY > 12);
@@ -64,17 +144,16 @@ document.addEventListener("DOMContentLoaded", () => {
     });
   }
 
-  // Wire server-rendered toast close buttons and auto-dismiss.
+  // Server-rendered toast auto-dismiss & close.
   document.querySelectorAll(".tcv-toast").forEach((toast) => {
     const closeBtn = toast.querySelector(".tcv-toast-close");
     if (closeBtn) closeBtn.addEventListener("click", () => toast.remove());
-    const delay = parseInt(toast.dataset.autoDismiss || "5000", 10);
     window.setTimeout(() => {
       if (toast.parentNode) toast.remove();
-    }, delay);
+    }, parseInt(toast.dataset.autoDismiss || "5000", 10));
   });
 
-  // Show / hide password button on password fields.
+  // Show / hide password toggle on all password fields.
   document.querySelectorAll('input[type="password"]').forEach((input) => {
     if (input.closest(".tcv-password-wrap")) return;
     const wrapper = document.createElement("div");
@@ -96,88 +175,73 @@ document.addEventListener("DOMContentLoaded", () => {
     wrapper.appendChild(btn);
   });
 
-  // Clear friendly client-side validation messages + double-submit guard.
-  document.querySelectorAll("form[data-guard-submit]").forEach((form) => {
-    let submitting = false;
+  // Attach strict real-time key blocking & validation to ALL inputs on the site.
+  document.querySelectorAll("form input, form textarea, form select").forEach((input) => {
+    if (input.type === "hidden" || input.type === "submit" || input.type === "checkbox" || input.type === "radio" || input.type === "file") {
+      return;
+    }
+    const rule = getFieldRule(input);
 
-    const getErrorEl = (input) => {
-      const id = `client-err-${input.name || input.id}`;
-      let el = form.querySelector(`[data-err-for="${id}"]`);
-      if (!el) {
-        el = document.createElement("div");
-        el.className = "invalid-feedback d-block";
-        el.dataset.errFor = id;
-        const container = input.closest(".mb-3") || input.parentNode;
-        container.appendChild(el);
+    input.addEventListener("keydown", (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey || event.key.length > 1) return;
+      if (rule === "letters" && /[0-9]/.test(event.key)) {
+        event.preventDefault();
+        setFieldError(input, "Only letters are allowed — numbers cannot be typed here.");
+      } else if (rule === "digits" && !/[0-9+\s-]/.test(event.key)) {
+        event.preventDefault();
+        setFieldError(input, "Only numbers are allowed here.");
+      } else if (rule === "digits" && input.name === "pincode" && !/[0-9]/.test(event.key)) {
+        event.preventDefault();
+        setFieldError(input, "Only 6 digits are allowed for PIN code.");
       }
-      return el;
-    };
-
-    const clearFieldError = (input) => {
-      const id = `client-err-${input.name || input.id}`;
-      const el = form.querySelector(`[data-err-for="${id}"]`);
-      if (el) el.remove();
-      input.classList.remove("is-invalid");
-    };
-
-    const validateSingleField = (input) => {
-      if (input.type === "hidden" || input.type === "submit") return true;
-      clearFieldError(input);
-      const val = (input.value || "").trim();
-      let msg = "";
-
-      if (input.hasAttribute("required") && !val) {
-        msg = "This field is required.";
-      } else if (input.type === "email" && val && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
-        msg = "Enter a valid email address, like name@example.com.";
-      } else if (input.name === "phone" && val && !/^(\+91[\s-]?)?[6-9]\d{9}$/.test(val)) {
-        msg = "Enter a valid 10-digit Indian mobile number.";
-      } else if (input.name === "pincode" && val && !/^[1-9]\d{5}$/.test(val)) {
-        msg = "Enter a valid 6-digit Indian PIN code.";
-      } else if (input.hasAttribute("minlength") && val.length < parseInt(input.getAttribute("minlength"), 10)) {
-        msg = `Please enter at least ${input.getAttribute("minlength")} characters.`;
-      }
-
-      if (msg) {
-        input.classList.add("is-invalid");
-        getErrorEl(input).textContent = msg;
-        return false;
-      }
-      return true;
-    };
-
-    form.querySelectorAll("input, textarea, select").forEach((input) => {
-      input.addEventListener("input", () => clearFieldError(input));
-      input.addEventListener("blur", () => validateSingleField(input));
     });
 
+    input.addEventListener("input", () => {
+      if (rule === "letters" && /[0-9]/.test(input.value)) {
+        input.value = input.value.replace(/[0-9]+/g, "");
+        setFieldError(input, "Only letters are allowed — numbers were removed.");
+        return;
+      }
+      if (rule === "digits" && input.name === "pincode" && /[^0-9]/.test(input.value)) {
+        input.value = input.value.replace(/[^0-9]+/g, "");
+        setFieldError(input, "Only numbers are allowed for PIN code.");
+        return;
+      }
+      if (rule === "digits" && input.name === "phone" && /[^0-9+\s-]/.test(input.value)) {
+        input.value = input.value.replace(/[^0-9+\s-]+/g, "");
+        setFieldError(input, "Only numbers are allowed for mobile number.");
+        return;
+      }
+      validateInputValue(input);
+    });
+
+    input.addEventListener("blur", () => validateInputValue(input));
+  });
+
+  // Guard forms against invalid data and double submission.
+  document.querySelectorAll("form[data-guard-submit]").forEach((form) => {
+    let submitting = false;
     form.addEventListener("submit", (event) => {
       if (submitting) {
         event.preventDefault();
         return;
       }
-
-      let hasError = false;
+      let ok = true;
       form.querySelectorAll("input, textarea, select").forEach((input) => {
-        if (!validateSingleField(input)) hasError = true;
+        if (!validateInputValue(input)) ok = false;
       });
-
-      // Confirm password match check (Sign Up / Reset Password / Change Password).
       const pw1 = form.querySelector('input[name="password1"], input[name="new_password1"]');
       const pw2 = form.querySelector('input[name="password2"], input[name="new_password2"]');
       if (pw1 && pw2 && pw1.value && pw2.value && pw1.value !== pw2.value) {
-        hasError = true;
-        pw2.classList.add("is-invalid");
-        getErrorEl(pw2).textContent = "Passwords do not match. Please type the same password.";
+        ok = false;
+        setFieldError(pw2, "Passwords do not match. Please type the same password.");
       }
-
-      if (hasError) {
+      if (!ok) {
         event.preventDefault();
         event.stopPropagation();
         window.tcvToast("Please fix the marked fields and try again.", "error");
         return;
       }
-
       submitting = true;
       const btn = form.querySelector('button[type="submit"]');
       if (btn) {
@@ -186,8 +250,19 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   });
-});
 
+  // Show skeleton loader briefly on main content when navigating internal catalog/page links.
+  document.querySelectorAll('a[href^="/"]').forEach((link) => {
+    if (link.target === "_blank" || link.getAttribute("href").includes("/bill/")) return;
+    link.addEventListener("click", (event) => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.defaultPrevented) return;
+      const target = document.getElementById("tcv-catalog-live") || document.getElementById("tcv-home-live");
+      if (target && link.getAttribute("href").startsWith("/catalog")) {
+        window.tcvRenderSkeleton(target, 3);
+      }
+    });
+  });
+});
 
 // AJAX add/remove cart without page refresh.
 document.addEventListener("submit", async (event) => {
@@ -213,7 +288,7 @@ document.addEventListener("submit", async (event) => {
       });
       const cartBody = document.getElementById("tcv-cart-live");
       if (cartBody) {
-        if (typeof window.tcvRenderSkeleton === "function") window.tcvRenderSkeleton(cartBody, 2);
+        window.tcvRenderSkeleton(cartBody, 2);
         const htmlResp = await fetch("/cart/partials/body/", { cache: "no-store" });
         if (htmlResp.ok) cartBody.innerHTML = await htmlResp.text();
       }
