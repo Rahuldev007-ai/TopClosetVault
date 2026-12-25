@@ -107,3 +107,11 @@ python manage.py release_expired_reservations
 - **Manual Checks**: Staff record manual authenticity checks (`Pass`, `Fail`, `Need More Details`) and valuation offers (price, commission %, expiry date). Failed items cannot be listed.
 - **Earnings & Privacy**: Delivering an order marks the consignment `Sold` and records seller earnings (staff mark earnings `Paid` manually). Purchase bills are private (owner and staff only).
 - **Live Updates**: Sellers get live status updates via `/ws/my-consignments/`; staff get notified about new submissions.
+
+## Shipping
+
+- **Public Info & PIN Checker**: `/shipping/` shows current standard shipping charge, free shipping threshold, and a 6-digit PIN code delivery checker.
+- **Server-Side Charges**: Shipping charges are calculated on the server at checkout and included in Razorpay `amount_paise`. Old orders keep their saved charge.
+- **Order Tracking**: Buyers see a live tracking timeline on the order detail page. Only `Paid` online orders or `Cash on Delivery` orders can be shipped.
+- **Seller Item Shipping**: Sellers can add inbound courier details; staff mark items `Received` before authenticity checks and track returns for rejected or withdrawn items.
+- **Safe Links**: Tracking links must start with `http://` or `https://`.

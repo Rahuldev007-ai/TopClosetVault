@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Shipping Info — {{ site_settings.site_name|default:"TopClosetVault" }}{% endblock %}
+{% block content %}
+<section class="tcv-section">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-7">
+        <p class="tcv-eyebrow mb-2">Delivery</p>
+        <h1 class="tcv-section-title mb-3">Shipping Information</h1>
+
+        <div class="tcv-form-card mb-4">
+          <div class="row g-3">
+            <div class="col-12 col-sm-6">
+              <div class="tcv-field-label">Standard Shipping Charge</div>
+              <div class="fs-4 fw-semibold">
+                {% if settings_obj.flat_charge > 0 %}
+                  ₹{{ settings_obj.flat_charge|floatformat:0 }}
+                {% else %}
+                  Free
+                {% endif %}
+              </div>
+            </div>
+            <div class="col-12 col-sm-6">
+              <div class="tcv-field-label">Free Shipping Above</div>
+              <div class="fs-4 fw-semibold">
+                {% if settings_obj.free_shipping_above > 0 %}
+                  ₹{{ settings_obj.free_shipping_above|floatformat:0 }}
+                {% else %}
+                  All orders
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="tcv-form-card">
+          <h2 class="h4 mb-3">Check Delivery for Your PIN Code</h2>
+          <form method="get" class="d-flex flex-column flex-sm-row gap-2">
+            <input
+              type="text"
+              name="pincode"
+              value="{{ checked_pin }}"
+              maxlength="6"
+              inputmode="numeric"
+              class="form-control tcv-input"
+              placeholder="Enter 6-digit PIN code"
+              required
+            >
+            <button type="submit" class="btn tcv-btn-primary">Check</button>
+          </form>
+
+          {% if pin_error %}
+            <div class="alert alert-danger tcv-alert mt-3 mb-0">{{ pin_error }}</div>
+          {% elif pin_result is True %}
+            <div class="alert alert-success tcv-alert mt-3 mb-0">Good news! We deliver to PIN code {{ checked_pin }}.</div>
+          {% elif pin_result is False %}
+            <div class="alert alert-warning tcv-alert mt-3 mb-0">Sorry, we do not deliver to PIN code {{ checked_pin }} yet.</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

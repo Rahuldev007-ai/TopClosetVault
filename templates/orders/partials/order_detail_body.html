@@ -37,11 +37,47 @@
         </div>
       {% endfor %}
       <hr>
+      <div class="d-flex justify-content-between small tcv-muted mb-1">
+        <span>Shipping charge</span>
+        <span>{% if order.shipping_charge > 0 %}₹{{ order.shipping_charge|floatformat:0 }}{% else %}Free{% endif %}</span>
+      </div>
       <div class="d-flex justify-content-between fw-semibold fs-5">
         <span>Total</span>
         <span>₹{{ order.total_amount|floatformat:0 }}</span>
       </div>
     </div>
+
+    {% if order.shipment %}
+      <div class="tcv-form-card mt-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h2 class="h4 mb-0">Tracking Timeline</h2>
+          <span class="tcv-meta-chip">{{ order.shipment.get_status_display }}</span>
+        </div>
+        {% if order.shipment.courier_name or order.shipment.tracking_number %}
+          <p class="small mb-2">
+            <strong>{{ order.shipment.courier_name }}</strong>
+            {% if order.shipment.tracking_number %}&middot; {{ order.shipment.tracking_number }}{% endif %}
+            {% if order.shipment.tracking_url %}
+              &middot; <a href="{{ order.shipment.tracking_url }}" target="_blank" rel="noopener" class="tcv-contact-value">Track Package</a>
+            {% endif %}
+          </p>
+        {% endif %}
+        {% if order.shipment.expected_delivery_date %}
+          <p class="small tcv-muted mb-3">Expected delivery: {{ order.shipment.expected_delivery_date|date:"d M Y" }}</p>
+        {% endif %}
+        <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+          {% for h in order.shipment.history.all %}
+            <li class="border-start border-2 ps-3 pb-2" style="border-color: var(--tcv-gold) !important;">
+              <div class="small fw-semibold">{{ h.new_status|title }}</div>
+              {% if h.note %}<div class="small tcv-muted">{{ h.note }}</div>{% endif %}
+              <div class="small tcv-muted">{{ h.changed_at|date:"d M Y, h:i A" }}</div>
+            </li>
+          {% empty %}
+            <li class="small tcv-muted">Current status: {{ order.shipment.get_status_display }}.</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
   </div>
 
   <div class="col-12 col-lg-4">

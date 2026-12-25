@@ -69,13 +69,22 @@ def place_order_from_cart(
             reserved_products.append(product)
             total += product.price
 
+        from shipping.services import calculate_shipping_charge, is_pincode_serviceable
+
+        if not is_pincode_serviceable(address_data.get("pincode", "")):
+            raise OrderError("Sorry, we do not deliver to this PIN code yet.")
+
+        shipping_charge = calculate_shipping_charge(total)
+        grand_total = total + shipping_charge
+
         order = Order.objects.create(
             user=user,
             status=Order.Status.PLACED,
             payment_method=payment_method,
             payment_status=payment_status,
             reservation_expires_at=expires_at,
-            total_amount=total,
+            shipping_charge=shipping_charge,
+            total_amount=grand_total,
             idempotency_key=idempotency_key or None,
             shipping_label=address_data["label"],
             shipping_full_name=address_data["full_name"],
@@ -136,6 +145,9 @@ def change_order_status(order: Order, new_status: str, *, by_user: bool = False)
                 Product.objects.filter(pk__in=product_ids).update(status=Product.Status.AVAILABLE)
             elif new_status == Order.Status.DELIVERED:
                 Product.objects.filter(pk__in=product_ids).update(status=Product.Status.SOLD)
+                if locked.payment_method == Order.PaymentMethod.COD:
+                    locked.payment_status = Order.PaymentStatus.PAID
+                    locked.save(update_fields=["payment_status", "updated_at"])
                 from consignments.services import record_earning_for_sold_product
 
                 for prod in Product.objects.filter(pk__in=product_ids):

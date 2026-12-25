@@ -101,6 +101,24 @@
       </div>
     {% endif %}
 
+    <div class="tcv-form-card mb-4">
+      <h2 class="h4 mb-2">Item Shipping</h2>
+      {% for s in item.shipments.all %}
+        <div class="small mb-2 pb-2 {% if not forloop.last %}border-bottom{% endif %}">
+          <strong>{{ s.get_direction_display }}</strong> &middot; {{ s.get_status_display }}<br>
+          {% if s.courier_name %}{{ s.courier_name }} {{ s.tracking_number }}{% endif %}
+          {% if s.tracking_url %}
+            &middot; <a href="{{ s.tracking_url }}" target="_blank" rel="noopener">Track</a>
+          {% endif %}
+        </div>
+      {% empty %}
+        <p class="small tcv-muted mb-2">No shipping details added yet.</p>
+      {% endfor %}
+      {% if item.status == "submitted" or item.status == "under_review" or item.status == "authenticity_check" %}
+        <a href="{% url 'shipping:seller_dispatch' item_id=item.pk %}" class="btn btn-sm tcv-btn-outline mt-1">Add Courier Details</a>
+      {% endif %}
+    </div>
+
     <div class="tcv-form-card">
       <h2 class="h4 mb-3">Status History</h2>
       {% if item.history.all %}

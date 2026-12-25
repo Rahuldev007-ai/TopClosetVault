@@ -64,6 +64,7 @@ class Order(models.Model):
         choices=PaymentStatus.choices,
         default=PaymentStatus.UNPAID,
     )
+    shipping_charge = models.DecimalField("Shipping charge (INR)", max_digits=10, decimal_places=2, default=Decimal("0.00"))
     total_amount = models.DecimalField("Total (INR)", max_digits=12, decimal_places=2, default=Decimal("0.00"))
     reservation_expires_at = models.DateTimeField(
         "Reservation expires at",

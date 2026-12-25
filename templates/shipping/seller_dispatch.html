@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Send Item — {{ item.title }}{% endblock %}
+{% block content %}
+<section class="tcv-section">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-12 col-md-8 col-lg-6">
+        <a href="{{ item.get_absolute_url }}" class="tcv-text-link mb-3">&larr; Back to Item</a>
+        <h1 class="tcv-section-title h2 mb-2">Add Courier Details</h1>
+        <p class="tcv-muted mb-4">Share your courier details so our team can track <strong>{{ item.title }}</strong>.</p>
+
+        <form method="post" class="tcv-form-card">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="courier_name" class="form-label tcv-label">Courier name *</label>
+            <input id="courier_name" name="courier_name" value="{{ shipment.courier_name }}" class="form-control tcv-input" required>
+          </div>
+          <div class="mb-3">
+            <label for="tracking_number" class="form-label tcv-label">Tracking number *</label>
+            <input id="tracking_number" name="tracking_number" value="{{ shipment.tracking_number }}" class="form-control tcv-input" required>
+          </div>
+          <div class="mb-4">
+            <label for="tracking_url" class="form-label tcv-label">Tracking link (optional)</label>
+            <input id="tracking_url" name="tracking_url" type="url" value="{{ shipment.tracking_url }}" class="form-control tcv-input" placeholder="https://...">
+            <div class="form-text tcv-help">Only http:// or https:// links are allowed.</div>
+          </div>
+          <button type="submit" class="btn tcv-btn-primary w-100">Save Shipping Details</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
