@@ -8,6 +8,7 @@
   const productSlug = document.body.dataset.productSlug || "";
   const orderNumber = document.body.dataset.orderNumber || "";
   const consignmentId = document.body.dataset.consignmentId || "";
+  const messageRef = document.body.dataset.messageRef || "";
   const noticeEl = document.getElementById("tcv-live-notice");
   const protocol = window.location.protocol === "https:" ? "wss" : "ws";
 
@@ -120,11 +121,26 @@
     if (updated) showNotice("Item status updated live.");
   }
 
+  async function handleMessageUpdate(data) {
+    if (!data || data.event !== "contact_message_updated") return;
+    let updated = false;
+    if (pageType === "my_messages") {
+      updated = (await refreshElement("/my-messages/partials/list/", "tcv-messages-live", true)) || updated;
+    }
+    if (pageType === "message_detail" && messageRef && data.reference_number === messageRef) {
+      updated = (await refreshElement(`/my-messages/${messageRef}/partials/detail/`, "tcv-message-detail-live", true)) || updated;
+    }
+    if (updated) showNotice(data.has_reply ? "You received a new reply." : "Message status updated.");
+  }
+
   connectSocket("/ws/updates/", handlePublicUpdate);
   if (pageType === "orders" || pageType === "order_detail") {
     connectSocket("/ws/my-orders/", handleOrderUpdate);
   }
   if (pageType === "consignments" || pageType === "consignment_detail") {
     connectSocket("/ws/my-consignments/", handleConsignmentUpdate);
+  }
+  if (pageType === "my_messages" || pageType === "message_detail") {
+    connectSocket("/ws/my-messages/", handleMessageUpdate);
   }
 })();

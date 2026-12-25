@@ -186,9 +186,7 @@ class EmailLoginForm(forms.Form):
                     raise forms.ValidationError(
                         "Your account is blocked. Please contact support."
                     )
-                raise forms.ValidationError(
-                    "Wrong email or password. Please check and try again."
-                )
+                raise forms.ValidationError("Email or password is incorrect.")
             self.user_cache = user
         return cleaned
 

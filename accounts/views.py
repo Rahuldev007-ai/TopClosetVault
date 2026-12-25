@@ -11,7 +11,7 @@ from django.contrib.auth.views import (
     PasswordResetView,
 )
 from django.core.cache import cache
-from django.http import HttpRequest, HttpResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -39,8 +39,35 @@ def _login_cache_key(request: HttpRequest, email: str) -> str:
     return f"tcv_login_attempts:{ip}:{email.lower()}"
 
 
+def check_email_available(request: HttpRequest) -> HttpResponse:
+    """Rate-limited live check for whether an email is already registered."""
+    ip = request.META.get("REMOTE_ADDR", "unknown")
+    rate_key = f"tcv_email_check:{ip}"
+    hits = cache.get(rate_key, 0)
+    if hits >= 20:
+        return JsonResponse({"error": "Too many checks. Please wait a minute."}, status=429)
+    cache.set(rate_key, hits + 1, timeout=60)
+
+    email = (request.GET.get("email") or "").strip().lower()
+    if not email or "@" not in email:
+        return JsonResponse({"available": False, "message": "Enter a valid email address."})
+
+    from django.contrib.auth import get_user_model
+
+    exists = get_user_model().objects.filter(email__iexact=email).exists()
+    return JsonResponse(
+        {
+            "available": not exists,
+            "message": "This email is already used." if exists else "Email is available.",
+        }
+    )
+
+
 def signup_view(request: HttpRequest) -> HttpResponse:
+    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
     if request.user.is_authenticated:
+        if is_ajax:
+            return JsonResponse({"ok": True, "redirect": str(reverse_lazy("accounts:index"))})
         return redirect("accounts:index")
 
     if request.method == "POST":
@@ -48,8 +75,13 @@ def signup_view(request: HttpRequest) -> HttpResponse:
         if form.is_valid():
             user = form.save()
             login(request, user, backend="accounts.backends.EmailOrUsernameBackend")
-            messages.success(request, "Welcome! Your account has been created.")
+            msg = "Welcome! Your account has been created."
+            if is_ajax:
+                return JsonResponse({"ok": True, "message": msg, "redirect": str(reverse_lazy("accounts:index"))})
+            messages.success(request, msg)
             return redirect("accounts:index")
+        if is_ajax:
+            return JsonResponse({"ok": False, "message": "Please fix the marked fields.", "errors": form.errors}, status=400)
         messages.error(request, "Please fix the marked fields and try again.")
     else:
         form = SignUpForm()
@@ -58,7 +90,10 @@ def signup_view(request: HttpRequest) -> HttpResponse:
 
 
 def login_view(request: HttpRequest) -> HttpResponse:
+    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
     if request.user.is_authenticated:
+        if is_ajax:
+            return JsonResponse({"ok": True, "redirect": str(reverse_lazy("accounts:index"))})
         return redirect("accounts:index")
 
     next_url = request.GET.get("next") or request.POST.get("next") or ""
@@ -74,37 +109,35 @@ def login_view(request: HttpRequest) -> HttpResponse:
         if attempt_info["until"] > now:
             wait_min = max(1, int((attempt_info["until"] - now) // 60) + 1)
             form = EmailLoginForm(request=request, data=request.POST)
-            messages.error(
-                request,
-                f"Too many wrong tries. Please wait {wait_min} minute(s) and try again.",
-            )
+            err_msg = f"Too many wrong tries. Please wait {wait_min} minute(s) and try again."
+            if is_ajax:
+                return JsonResponse({"ok": False, "message": err_msg}, status=429)
+            messages.error(request, err_msg)
             return render(request, "accounts/login.html", {"form": form, "next": next_url}, status=429)
 
         form = EmailLoginForm(request=request, data=request.POST)
         if form.is_valid():
             cache.delete(cache_key)
-            # Save the guest session key before login() cycles the session.
             pre_login_key = request.session.session_key
             if pre_login_key:
                 request.session["pre_login_session_key"] = pre_login_key
             login(request, form.get_user())
+            target = next_url or str(reverse_lazy("accounts:index"))
+            if is_ajax:
+                return JsonResponse({"ok": True, "message": "You are now logged in.", "redirect": target})
             messages.success(request, "You are now logged in.")
-            return redirect(next_url or "accounts:index")
+            return redirect(target)
 
         new_count = attempt_info["count"] + 1
         lock_until = now + LOGIN_LOCKOUT_SECONDS if new_count >= LOGIN_MAX_ATTEMPTS else 0
         cache.set(cache_key, {"count": new_count, "until": lock_until}, timeout=LOGIN_LOCKOUT_SECONDS)
         if lock_until:
-            messages.error(
-                request,
-                "Too many wrong tries. Login is paused for 5 minutes for your safety.",
-            )
+            err_msg = "Too many wrong tries. Login is paused for 5 minutes for your safety."
         else:
-            remaining = LOGIN_MAX_ATTEMPTS - new_count
-            messages.error(
-                request,
-                f"Could not log in. You have {remaining} try/tries left.",
-            )
+            err_msg = "Email or password is incorrect."
+        if is_ajax:
+            return JsonResponse({"ok": False, "message": err_msg, "errors": form.errors}, status=400)
+        messages.error(request, err_msg)
     else:
         form = EmailLoginForm(request=request)
 

@@ -6,6 +6,7 @@ from .consumers import (
     ChatConsumer,
     SiteUpdatesConsumer,
     UserConsignmentsConsumer,
+    UserMessagesConsumer,
     UserOrdersConsumer,
 )
 
@@ -14,5 +15,6 @@ websocket_urlpatterns = [
     path("ws/admin-notifications/", AdminNotificationsConsumer.as_asgi()),
     path("ws/my-orders/", UserOrdersConsumer.as_asgi()),
     path("ws/my-consignments/", UserConsignmentsConsumer.as_asgi()),
+    path("ws/my-messages/", UserMessagesConsumer.as_asgi()),
     path("ws/chat/<int:conversation_id>/", ChatConsumer.as_asgi()),
 ]

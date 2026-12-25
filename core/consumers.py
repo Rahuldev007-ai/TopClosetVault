@@ -2,7 +2,14 @@
 from channels.db import database_sync_to_async
 from channels.generic.websocket import AsyncJsonWebsocketConsumer
 
-from .realtime import ADMIN_GROUP, PUBLIC_GROUP, chat_group, user_consignments_group, user_orders_group
+from .realtime import (
+    ADMIN_GROUP,
+    PUBLIC_GROUP,
+    chat_group,
+    user_consignments_group,
+    user_messages_group,
+    user_orders_group,
+)
 
 
 class SiteUpdatesConsumer(AsyncJsonWebsocketConsumer):
@@ -148,3 +155,23 @@ class ChatConsumer(AsyncJsonWebsocketConsumer):
             "text": msg.text,
             "created_at": msg.created_at.strftime("%d %b, %I:%M %p"),
         }
+
+
+class UserMessagesConsumer(AsyncJsonWebsocketConsumer):
+    """Private WebSocket stream so users only receive updates for their own contact messages."""
+
+    async def connect(self):
+        user = self.scope.get("user")
+        if not user or not user.is_authenticated:
+            await self.close(code=4401)
+            return
+        self.group_name = user_messages_group(user.id)
+        await self.channel_layer.group_add(self.group_name, self.channel_name)
+        await self.accept()
+
+    async def disconnect(self, close_code):
+        if hasattr(self, "group_name"):
+            await self.channel_layer.group_discard(self.group_name, self.channel_name)
+
+    async def message_update(self, event):
+        await self.send_json(event["payload"])

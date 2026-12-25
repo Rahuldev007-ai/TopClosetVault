@@ -125,12 +125,16 @@ def contact(request: HttpRequest) -> HttpResponse:
                 )
                 return render(request, "core/contact.html", {"form": form}, status=429)
 
-            form.save()
+            saved_msg = form.save(commit=False)
+            # Only link to the user's account when logged in (never link by email alone).
+            if request.user.is_authenticated:
+                saved_msg.user = request.user
+            saved_msg.save()
             request.session["contact_last_sent_at"] = now
             request.session["contact_last_fingerprint"] = fingerprint
             messages.success(
                 request,
-                "Thank you! Your message has been sent. We will reply soon.",
+                f"Thank you! Your message has been sent. Reference number: {saved_msg.reference_number}",
             )
             return redirect("core:contact")
         else:
@@ -390,3 +394,43 @@ def admin_dashboard_stats(request: HttpRequest) -> HttpResponse:
             },
         }
     )
+
+
+@login_required
+def my_messages(request: HttpRequest) -> HttpResponse:
+    from .models import ContactMessage
+
+    items = list(ContactMessage.objects.filter(user=request.user).prefetch_related("history"))
+    return render(request, "core/my_messages.html", {"items": items})
+
+
+@login_required
+def my_messages_partial(request: HttpRequest) -> HttpResponse:
+    from .models import ContactMessage
+
+    items = list(ContactMessage.objects.filter(user=request.user).prefetch_related("history"))
+    return render(request, "core/partials/my_messages_list.html", {"items": items})
+
+
+@login_required
+def message_detail(request: HttpRequest, ref: str) -> HttpResponse:
+    from .models import ContactMessage
+
+    msg = get_object_or_404(
+        ContactMessage.objects.prefetch_related("history__changed_by"),
+        reference_number=ref,
+        user=request.user,
+    )
+    return render(request, "core/message_detail.html", {"msg": msg})
+
+
+@login_required
+def message_detail_partial(request: HttpRequest, ref: str) -> HttpResponse:
+    from .models import ContactMessage
+
+    msg = get_object_or_404(
+        ContactMessage.objects.prefetch_related("history__changed_by"),
+        reference_number=ref,
+        user=request.user,
+    )
+    return render(request, "core/partials/message_detail_body.html", {"msg": msg})

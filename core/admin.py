@@ -94,13 +94,67 @@ def mark_messages_unread(modeladmin, request, queryset):
     modeladmin.message_user(request, f"Marked {updated} message(s) as unread.")
 
 
+from django.utils import timezone
+from .models import ContactMessageStatusHistory
+from .realtime import broadcast_user_message_update
+
+
+class ContactMessageStatusHistoryInline(admin.TabularInline):
+    model = ContactMessageStatusHistory
+    extra = 0
+    readonly_fields = ("old_status", "new_status", "changed_by", "note", "changed_at")
+    can_delete = False
+
+
 @admin.register(ContactMessage)
 class ContactMessageAdmin(admin.ModelAdmin):
-    list_display = ("subject", "name", "email", "phone", "is_read", "created_at")
-    list_filter = ("is_read", "created_at")
-    search_fields = ("subject", "name", "email", "phone", "message")
-    readonly_fields = ("name", "email", "phone", "subject", "message", "created_at")
+    list_display = ("reference_number", "subject", "name", "email", "phone", "status", "is_read", "created_at")
+    list_filter = ("status", "is_read", "created_at")
+    search_fields = ("reference_number", "subject", "name", "email", "phone", "message")
+    readonly_fields = ("reference_number", "user", "name", "email", "phone", "subject", "message", "replied_at", "created_at")
+    fields = (
+        "reference_number",
+        "user",
+        "name",
+        "email",
+        "phone",
+        "subject",
+        "message",
+        "status",
+        "admin_reply",
+        "replied_at",
+        "is_read",
+        "created_at",
+    )
+    inlines = [ContactMessageStatusHistoryInline]
     actions = [mark_messages_read, mark_messages_unread]
+
+    def save_model(self, request, obj, form, change):
+        old_status = ""
+        if change:
+            prev = ContactMessage.objects.filter(pk=obj.pk).first()
+            old_status = prev.status if prev else ""
+        if "admin_reply" in form.changed_data and obj.admin_reply.strip():
+            obj.replied_at = timezone.now()
+            if obj.status == ContactMessage.Status.NEW:
+                obj.status = ContactMessage.Status.REPLIED
+            obj.is_read = True
+        super().save_model(request, obj, form, change)
+        if change and old_status != obj.status:
+            ContactMessageStatusHistory.objects.create(
+                contact_message=obj,
+                old_status=old_status,
+                new_status=obj.status,
+                changed_by=request.user,
+                note="Updated from admin.",
+            )
+        if obj.user_id:
+            broadcast_user_message_update(
+                user_id=obj.user_id,
+                reference_number=obj.reference_number,
+                status=obj.status,
+                has_reply=bool(obj.admin_reply.strip()),
+            )
 
     def has_add_permission(self, request):
         return False

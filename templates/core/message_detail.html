@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block live_page %}message_detail{% endblock %}
+{% block body_attrs %}data-message-ref="{{ msg.reference_number }}"{% endblock %}
+{% block title %}{{ msg.reference_number }} — My Messages{% endblock %}
+{% block content %}
+<section class="tcv-section">
+  <div class="container" id="tcv-message-detail-live">
+    {% include "core/partials/message_detail_body.html" %}
+  </div>
+</section>
+{% endblock %}

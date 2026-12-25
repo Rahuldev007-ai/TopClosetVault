@@ -158,3 +158,26 @@ def broadcast_admin_dashboard_refresh() -> None:
             "payload": {"event": "dashboard_refresh"},
         },
     )
+
+
+def user_messages_group(user_id: int) -> str:
+    return f"user_messages_{user_id}"
+
+
+def broadcast_user_message_update(user_id: int, reference_number: str, status: str, has_reply: bool = False) -> None:
+    """Notify only the owning user when their contact message status or reply updates."""
+    channel_layer = get_channel_layer()
+    if channel_layer is None:
+        return
+    async_to_sync(channel_layer.group_send)(
+        user_messages_group(user_id),
+        {
+            "type": "message.update",
+            "payload": {
+                "event": "contact_message_updated",
+                "reference_number": reference_number,
+                "status": status,
+                "has_reply": has_reply,
+            },
+        },
+    )

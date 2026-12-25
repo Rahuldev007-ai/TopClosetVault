@@ -254,9 +254,38 @@ class FAQ(models.Model):
         return self.question
 
 
+import secrets
+
+
+def generate_message_ref() -> str:
+    return f"MSG-{secrets.token_hex(4).upper()}"
+
+
 class ContactMessage(models.Model):
     """Message sent by a visitor using the Contact page."""
 
+    class Status(models.TextChoices):
+        NEW = "new", "New"
+        IN_PROGRESS = "in_progress", "In Progress"
+        REPLIED = "replied", "Replied"
+        CLOSED = "closed", "Closed"
+
+    user = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="contact_messages",
+        help_text="Only linked when sent by a logged-in user (never linked just by email).",
+    )
+    reference_number = models.CharField(
+        "Reference number",
+        max_length=24,
+        unique=True,
+        null=True,
+        blank=True,
+        editable=False,
+    )
     name = models.CharField("Full name", max_length=120)
     email = models.EmailField("Email address")
     phone = models.CharField(
@@ -268,6 +297,15 @@ class ContactMessage(models.Model):
     )
     subject = models.CharField("Topic", max_length=160)
     message = models.TextField("Message")
+    status = models.CharField(
+        "Status",
+        max_length=20,
+        choices=Status.choices,
+        default=Status.NEW,
+        db_index=True,
+    )
+    admin_reply = models.TextField("Admin reply", blank=True)
+    replied_at = models.DateTimeField("Replied on", null=True, blank=True)
     is_read = models.BooleanField(
         "Read",
         default=False,
@@ -280,8 +318,41 @@ class ContactMessage(models.Model):
         verbose_name = "Contact message"
         verbose_name_plural = "Contact messages"
 
+    def save(self, *args, **kwargs):
+        if not self.reference_number:
+            self.reference_number = generate_message_ref()
+        super().save(*args, **kwargs)
+
     def __str__(self) -> str:
-        return f"{self.subject} — {self.name}"
+        return f"{self.reference_number}: {self.subject} — {self.name}"
+
+
+class ContactMessageStatusHistory(models.Model):
+    """Logs who changed a contact message's status and when."""
+
+    contact_message = models.ForeignKey(
+        ContactMessage,
+        on_delete=models.CASCADE,
+        related_name="history",
+    )
+    old_status = models.CharField(max_length=20, blank=True)
+    new_status = models.CharField(max_length=20)
+    changed_by = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    note = models.TextField(blank=True)
+    changed_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-changed_at", "-id")
+        verbose_name = "Message status history"
+        verbose_name_plural = "Message status history"
+
+    def __str__(self) -> str:
+        return f"{self.contact_message.reference_number}: {self.old_status} → {self.new_status}"
 
 
 class ChatConversation(models.Model):

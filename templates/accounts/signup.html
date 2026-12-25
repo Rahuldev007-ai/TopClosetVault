@@ -39,3 +39,48 @@
   </div>
 </section>
 {% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const emailInput = document.getElementById("id_email");
+    const pwInput = document.getElementById("id_password1");
+    let timer = null;
+
+    if (emailInput) {
+      const hint = document.createElement("div");
+      hint.className = "form-text tcv-help mt-1";
+      emailInput.closest(".mb-3").appendChild(hint);
+      emailInput.addEventListener("input", () => {
+        window.clearTimeout(timer);
+        const val = emailInput.value.trim();
+        if (!val || !val.includes("@")) { hint.textContent = ""; return; }
+        timer = window.setTimeout(async () => {
+          const resp = await fetch(`/accounts/check-email/?email=${encodeURIComponent(val)}`);
+          if (!resp.ok) return;
+          const data = await resp.json();
+          hint.textContent = data.message || "";
+          hint.style.color = data.available ? "#2f6b3d" : "#b03a3a";
+        }, 400);
+      });
+    }
+
+    if (pwInput) {
+      const strength = document.createElement("div");
+      strength.className = "form-text tcv-help mt-1";
+      pwInput.closest(".mb-3").appendChild(strength);
+      pwInput.addEventListener("input", () => {
+        const v = pwInput.value;
+        if (!v) { strength.textContent = ""; return; }
+        let score = 0;
+        if (v.length >= 8) score++;
+        if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+        if (/\d/.test(v) && /[^A-Za-z0-9]/.test(v)) score++;
+        const labels = ["Weak — add more characters", "Weak — mix letters and numbers", "Okay — add a symbol to make it stronger", "Strong password"];
+        strength.textContent = `Password strength: ${labels[score]}`;
+        strength.style.color = score >= 3 ? "#2f6b3d" : score === 2 ? "#8a6a1f" : "#b03a3a";
+      });
+    }
+  });
+</script>
+{% endblock %}

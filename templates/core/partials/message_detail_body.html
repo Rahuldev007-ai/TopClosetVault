@@ -1,0 +1,48 @@
+<a href="{% url 'core:my_messages' %}" class="tcv-text-link mb-3">&larr; Back to My Messages</a>
+
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+  <div>
+    <p class="tcv-eyebrow mb-1">{{ msg.reference_number }}</p>
+    <h1 class="tcv-section-title h2 mb-1">{{ msg.subject }}</h1>
+    <p class="tcv-muted small mb-0">Sent {{ msg.created_at|date:"d M Y, h:i A" }} &middot; {{ msg.email }}{% if msg.phone %} &middot; {{ msg.phone }}{% endif %}</p>
+  </div>
+  <span class="tcv-meta-chip fs-6">{{ msg.get_status_display }}</span>
+</div>
+
+<div class="row g-4">
+  <div class="col-12 col-lg-7">
+    <div class="tcv-form-card mb-4">
+      <h2 class="h5 mb-2">Your Message</h2>
+      <p class="mb-0">{{ msg.message|linebreaksbr }}</p>
+    </div>
+
+    <div class="tcv-form-card">
+      <h2 class="h5 mb-2">Admin Reply</h2>
+      {% if msg.admin_reply %}
+        <p class="mb-1">{{ msg.admin_reply|linebreaksbr }}</p>
+        {% if msg.replied_at %}
+          <p class="small tcv-muted mb-0">Replied on {{ msg.replied_at|date:"d M Y, h:i A" }}</p>
+        {% endif %}
+      {% else %}
+        <p class="tcv-muted mb-0">No reply yet. Our team will update this page soon.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-12 col-lg-5">
+    <div class="tcv-form-card">
+      <h2 class="h5 mb-3">Status History</h2>
+      <ul class="list-unstyled mb-0 d-flex flex-column gap-2">
+        {% for h in msg.history.all %}
+          <li class="border-start border-2 ps-3 pb-2" style="border-color: var(--tcv-gold) !important;">
+            <div class="small fw-semibold">{{ h.old_status|title }} &rarr; {{ h.new_status|title }}</div>
+            {% if h.note %}<div class="small tcv-muted">{{ h.note }}</div>{% endif %}
+            <div class="small tcv-muted">{{ h.changed_at|date:"d M Y, h:i A" }}</div>
+          </li>
+        {% empty %}
+          <li class="small tcv-muted">Current status: {{ msg.get_status_display }}.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
