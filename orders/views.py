@@ -293,7 +293,9 @@ def order_list_partial(request: HttpRequest) -> HttpResponse:
 @login_required
 def order_detail(request: HttpRequest, order_number: str) -> HttpResponse:
     order = get_object_or_404(
-        Order.objects.prefetch_related("items"), order_number=order_number, user=request.user
+        Order.objects.select_related("shipment").prefetch_related("items", "shipment__history__changed_by"),
+        order_number=order_number,
+        user=request.user,
     )
     return render(request, "orders/order_detail.html", {"order": order})
 
@@ -301,7 +303,9 @@ def order_detail(request: HttpRequest, order_number: str) -> HttpResponse:
 @login_required
 def order_detail_partial(request: HttpRequest, order_number: str) -> HttpResponse:
     order = get_object_or_404(
-        Order.objects.prefetch_related("items"), order_number=order_number, user=request.user
+        Order.objects.select_related("shipment").prefetch_related("items", "shipment__history__changed_by"),
+        order_number=order_number,
+        user=request.user,
     )
     return render(request, "orders/partials/order_detail_body.html", {"order": order})
 

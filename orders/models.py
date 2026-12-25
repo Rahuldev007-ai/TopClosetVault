@@ -51,6 +51,7 @@ class Order(models.Model):
         max_length=20,
         choices=Status.choices,
         default=Status.PLACED,
+        db_index=True,
     )
     payment_method = models.CharField(
         "Payment method",
@@ -63,6 +64,7 @@ class Order(models.Model):
         max_length=20,
         choices=PaymentStatus.choices,
         default=PaymentStatus.UNPAID,
+        db_index=True,
     )
     shipping_charge = models.DecimalField("Shipping charge (INR)", max_digits=10, decimal_places=2, default=Decimal("0.00"))
     total_amount = models.DecimalField("Total (INR)", max_digits=12, decimal_places=2, default=Decimal("0.00"))

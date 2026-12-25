@@ -86,6 +86,7 @@ class ConsignmentItem(models.Model):
         max_length=25,
         choices=Status.choices,
         default=Status.DRAFT,
+        db_index=True,
     )
     staff_note = models.TextField("Note from team", blank=True)
     linked_product = models.OneToOneField(

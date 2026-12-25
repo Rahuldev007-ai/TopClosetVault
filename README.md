@@ -115,3 +115,20 @@ python manage.py release_expired_reservations
 - **Order Tracking**: Buyers see a live tracking timeline on the order detail page. Only `Paid` online orders or `Cash on Delivery` orders can be shipped.
 - **Seller Item Shipping**: Sellers can add inbound courier details; staff mark items `Received` before authenticity checks and track returns for rejected or withdrawn items.
 - **Safe Links**: Tracking links must start with `http://` or `https://`.
+
+## Guides & Reports
+
+- [User Guide](docs/USER_GUIDE.md)
+- [Database Diagram](docs/DATABASE_DIAGRAM.md)
+- [Test & Audit Report](docs/TEST_REPORT.md)
+
+## Production Environment Variables
+
+When `DEBUG=False`, HTTPS security flags turn on automatically and can be overridden in `.env` if needed:
+
+- `SECURE_SSL_REDIRECT` (default `True`)
+- `SESSION_COOKIE_SECURE` (default `True`)
+- `CSRF_COOKIE_SECURE` (default `True`)
+- `SECURE_HSTS_SECONDS` (default `31536000`)
+- `SECURE_HSTS_INCLUDE_SUBDOMAINS` (default `True`)
+- `SECURE_HSTS_PRELOAD` (default `True`)

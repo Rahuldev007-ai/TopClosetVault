@@ -170,3 +170,13 @@ if RAZORPAY_KEY_ID and not RAZORPAY_KEY_ID.startswith("rzp_test_"):
         "Only Razorpay TEST keys starting with 'rzp_test_' are allowed in this project."
     )
 RESERVATION_MINUTES = 15
+
+# Production HTTPS security settings (enabled when DEBUG=False; overridable in .env).
+if not DEBUG:
+    SECURE_SSL_REDIRECT = _parse_bool(os.getenv("SECURE_SSL_REDIRECT"), default=True)
+    SESSION_COOKIE_SECURE = _parse_bool(os.getenv("SESSION_COOKIE_SECURE"), default=True)
+    CSRF_COOKIE_SECURE = _parse_bool(os.getenv("CSRF_COOKIE_SECURE"), default=True)
+    SECURE_HSTS_SECONDS = int(os.getenv("SECURE_HSTS_SECONDS", "31536000"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = _parse_bool(os.getenv("SECURE_HSTS_INCLUDE_SUBDOMAINS"), default=True)
+    SECURE_HSTS_PRELOAD = _parse_bool(os.getenv("SECURE_HSTS_PRELOAD"), default=True)
+    SECURE_CONTENT_TYPE_NOSNIFF = True

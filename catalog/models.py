@@ -192,11 +192,13 @@ class Product(models.Model):
         max_length=20,
         choices=Status.choices,
         default=Status.DRAFT,
+        db_index=True,
         help_text="Draft items are hidden from visitors.",
     )
     is_featured = models.BooleanField(
         "Feature on home page",
         default=False,
+        db_index=True,
         help_text="Checked items appear on the home page (Draft items stay hidden).",
     )
     created_at = models.DateTimeField(auto_now_add=True)

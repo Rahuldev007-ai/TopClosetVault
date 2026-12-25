@@ -219,7 +219,9 @@ def private_bill_view(request: HttpRequest, pk: int) -> HttpResponse:
     if not item.purchase_bill:
         raise Http404("No purchase bill uploaded.")
     content_type, _ = mimetypes.guess_type(item.purchase_bill.name)
-    return FileResponse(
+    response = FileResponse(
         item.purchase_bill.open("rb"),
         content_type=content_type or "application/octet-stream",
     )
+    response["X-Content-Type-Options"] = "nosniff"
+    return response
