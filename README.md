@@ -1,47 +1,61 @@
 # TopClosetVault
 
-A Django platform for buying and consigning pre-owned luxury fashion, with structured authenticity checks, valuation guidance, and careful insured shipping.
+A simple, dynamic Django website for pre-owned luxury fashion. You can edit the site content from Django admin, and open pages update live without refreshing.
 
-## Week 1 Scope
+## What Is Included
 
-- Django 5.2 LTS project (`config`) with modular apps: `core`, `accounts`, `catalog`, `cart`, `orders`, `consignments`, `authenticity`, `valuation`, `shipping`
-- Environment-driven settings via `python-dotenv` (`SECRET_KEY` required, `DEBUG` defaults to `False`, `TIME_ZONE = "Asia/Kolkata"`)
-- Custom `accounts.User` model extending `AbstractUser` with case-insensitive unique email and optional validated Indian mobile number
-- Reusable validators in `core/validators.py` for image uploads (JPG, PNG, WEBP, max 5 MB, verified real image) and Indian phone numbers
-- Minimal luxury responsive UI built with Django templates, Bootstrap 5, custom CSS, and vanilla JavaScript
-- Coming soon pages for unbuilt routes, plus custom `404` and `500` error pages
-- Unit tests covering setup, routes, custom user uniqueness, validators, admin login, and static asset discovery
+- **Editable content**: website name, logo, contact details, social links, home banners, "How it works" steps, trust points, and FAQs.
+- **Shop catalog**: categories, brands, products, and multiple photos per product.
+- **Simple product status**: Draft (hidden from visitors), Available, Reserved, and Sold.
+- **Easy website pages**: Home, Shop (search, filters, sorting, page numbers), Product Details (gallery + similar items), and Contact.
+- **Admin dashboard**: photo previews, bulk status actions, product counts by status, and unread message count.
+- **Live updates**: Django Channels, Daphne, and WebSockets refresh open visitor pages and alert staff when a new contact message arrives.
+- **Form safety**: browser and server checks, price above 0, valid email and Indian mobile number, photo check (JPG/PNG/WEBP, max 5 MB), spam trap, and repeat-submit guard.
 
-## Windows Setup
+> Note: Cart, payment, consignment, authenticity check, valuation, and shipping are **not** built yet.
+
+## Easy Setup Steps (Windows PowerShell)
 
 ```powershell
-# 1. Create and activate the virtual environment
-python -m venv venv
+# 1. Go to the project folder
+cd C:\Users\Rahul\.gemini\antigravity\scratch\TopClosetVault
+
+# 2. Turn on the virtual environment
 .\venv\Scripts\Activate.ps1
 
-# 2. Install pinned dependencies
+# 3. Install packages
 pip install -r requirements.txt
 
-# 3. Create your local .env from the template
+# 4. Copy the example settings file (only needed the first time)
 Copy-Item .env.example .env
-# Generate a strong SECRET_KEY and set DEBUG=True for local development:
+# Generate a secret key and put it in .env with DEBUG=True and ALLOWED_HOSTS=localhost,127.0.0.1
 python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
 
-# 4. Run checks and migrations
-python manage.py check
+# 5. Update the database
 python manage.py migrate
 
-# 5. Create an admin superuser (you will be prompted for email and password)
+# 6. Load sample data (clearly marked as [Sample])
+python manage.py seed_sample_data
+
+# 7. Create your admin login (no password is saved in code)
 python manage.py createsuperuser
 
-# 6. Run the test suite
-python manage.py test
-
-# 7. Start the development server
+# 8. Start the server with live updates (Daphne / ASGI)
 python manage.py runserver
+# Or run Daphne directly:
+daphne -b 127.0.0.1 -p 8000 config.asgi:application
 ```
 
-## Notes
+## How to Test Live Updates
 
-- Never commit `.env`, `db.sqlite3`, or user-uploaded files in `media/products/` and `media/uploads/`.
-- Media files are served by Django only when `DEBUG=True`.
+1. Open `http://127.0.0.1:8000/` in one browser window.
+2. Open `http://127.0.0.1:8000/admin/` in a second window and sign in.
+3. Change a home banner, FAQ, or product status (for example, move a product from Available to Reserved).
+4. Watch the first window update automatically without refreshing.
+
+## Run Tests
+
+```powershell
+python manage.py check
+python manage.py test
+```

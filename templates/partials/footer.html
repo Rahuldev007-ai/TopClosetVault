@@ -2,46 +2,69 @@
   <div class="container">
     <div class="row g-4 pb-5 tcv-footer-top">
       <div class="col-12 col-lg-4">
-        <a class="tcv-footer-brand" href="{% url 'core:home' %}">TopClosetVault</a>
-        <p class="tcv-footer-copy mt-3 mb-0">
-          A curated platform for buying and consigning pre-owned luxury fashion, built around careful inspection, transparent valuation, and protected delivery.
+        <a class="tcv-footer-brand" href="{% url 'core:home' %}">
+          {{ site_settings.site_name|default:"TopClosetVault" }}
+        </a>
+        <p class="tcv-footer-copy mt-3 mb-3">
+          {{ site_settings.tagline|default:"Pre-owned luxury fashion, checked with care." }}
         </p>
+        {% if site_settings.contact_email or site_settings.contact_phone or site_settings.contact_address %}
+          <div class="tcv-footer-contact">
+            {% if site_settings.contact_email %}
+              <p class="mb-1"><a href="mailto:{{ site_settings.contact_email }}">{{ site_settings.contact_email }}</a></p>
+            {% endif %}
+            {% if site_settings.contact_phone %}
+              <p class="mb-1"><a href="tel:{{ site_settings.contact_phone }}">{{ site_settings.contact_phone }}</a></p>
+            {% endif %}
+            {% if site_settings.contact_address %}
+              <p class="mb-0 tcv-footer-meta">{{ site_settings.contact_address }}</p>
+            {% endif %}
+          </div>
+        {% endif %}
       </div>
 
       <div class="col-6 col-md-4 col-lg-2 offset-lg-2">
-        <h2 class="tcv-footer-heading">Explore</h2>
+        <h2 class="tcv-footer-heading">Shop</h2>
         <ul class="list-unstyled tcv-footer-links mb-0">
-          <li><a href="{% url 'catalog:index' %}">The Collection</a></li>
-          <li><a href="{% url 'core:coming_soon' feature='handbags' %}">Handbags</a></li>
-          <li><a href="{% url 'core:coming_soon' feature='watches' %}">Watches &amp; Jewelry</a></li>
-          <li><a href="{% url 'core:coming_soon' feature='apparel' %}">Ready-to-Wear</a></li>
-          <li><a href="{% url 'core:coming_soon' feature='footwear' %}">Footwear</a></li>
+          <li><a href="{% url 'catalog:index' %}">All Products</a></li>
+          {% for category in footer_categories %}
+            <li><a href="{% url 'catalog:index' %}?category={{ category.slug }}">{{ category.name }}</a></li>
+          {% endfor %}
         </ul>
       </div>
 
       <div class="col-6 col-md-4 col-lg-2">
-        <h2 class="tcv-footer-heading">Services</h2>
+        <h2 class="tcv-footer-heading">Help</h2>
         <ul class="list-unstyled tcv-footer-links mb-0">
-          <li><a href="{% url 'consignments:index' %}">Consign With Us</a></li>
-          <li><a href="{% url 'authenticity:index' %}">Authenticity</a></li>
-          <li><a href="{% url 'valuation:index' %}">Valuation</a></li>
-          <li><a href="{% url 'shipping:index' %}">Shipping</a></li>
+          <li><a href="{% url 'core:contact' %}">Contact Us</a></li>
+          <li><a href="{% url 'core:home' %}#how-it-works">How It Works</a></li>
+          <li><a href="{% url 'core:home' %}#faqs">FAQs</a></li>
+          <li><a href="{% url 'consignments:index' %}">Sell With Us</a></li>
         </ul>
       </div>
 
       <div class="col-12 col-md-4 col-lg-2">
-        <h2 class="tcv-footer-heading">Client Care</h2>
+        <h2 class="tcv-footer-heading">Follow Us</h2>
         <ul class="list-unstyled tcv-footer-links mb-0">
-          <li><a href="{% url 'accounts:index' %}">Account</a></li>
-          <li><a href="{% url 'orders:index' %}">Orders</a></li>
-          <li><a href="{% url 'cart:index' %}">Shopping Bag</a></li>
+          {% if site_settings.instagram_url %}
+            <li><a href="{{ site_settings.instagram_url }}" target="_blank" rel="noopener">Instagram</a></li>
+          {% endif %}
+          {% if site_settings.facebook_url %}
+            <li><a href="{{ site_settings.facebook_url }}" target="_blank" rel="noopener">Facebook</a></li>
+          {% endif %}
+          {% if site_settings.x_url %}
+            <li><a href="{{ site_settings.x_url }}" target="_blank" rel="noopener">X (Twitter)</a></li>
+          {% endif %}
+          {% if not site_settings.instagram_url and not site_settings.facebook_url and not site_settings.x_url %}
+            <li><span class="tcv-footer-meta">Add links in Admin</span></li>
+          {% endif %}
         </ul>
       </div>
     </div>
 
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 pt-4 tcv-footer-bottom">
-      <p class="mb-0 tcv-footer-meta">&copy; {% now "Y" %} TopClosetVault. All rights reserved.</p>
-      <p class="mb-0 tcv-footer-meta">Pre-Owned Luxury Fashion &middot; India</p>
+      <p class="mb-0 tcv-footer-meta">&copy; {% now "Y" %} {{ site_settings.site_name|default:"TopClosetVault" }}.</p>
+      <p class="mb-0 tcv-footer-meta">{{ site_settings.footer_note|default:"Pre-owned luxury fashion in India." }}</p>
     </div>
   </div>
 </footer>

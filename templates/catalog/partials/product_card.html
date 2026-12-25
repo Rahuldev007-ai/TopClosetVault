@@ -1,0 +1,32 @@
+<article class="tcv-product-card h-100">
+  <a href="{{ product.get_absolute_url }}" class="tcv-product-link">
+    <div class="tcv-product-frame">
+      {% with img=product.primary_image %}
+        {% if img %}
+          <img
+            src="{{ img.image.url }}"
+            alt="{{ img.alt_text|default:product.name }}"
+            class="img-fluid tcv-product-img"
+            loading="lazy"
+          >
+        {% else %}
+          <div class="tcv-card-placeholder">
+            <span>{{ product.name|slice:":1" }}</span>
+          </div>
+        {% endif %}
+      {% endwith %}
+      <span class="tcv-badge tcv-badge-{{ product.status }}">{{ product.get_status_display }}</span>
+    </div>
+    <div class="tcv-product-body">
+      <div class="tcv-product-brand">{{ product.brand.name }}</div>
+      <h3 class="tcv-product-title mb-1">{{ product.name }}</h3>
+      <div class="tcv-product-meta mb-2">
+        <span>{{ product.get_condition_display }}</span> &middot; <span>{{ product.category.name }}</span>
+      </div>
+      <div class="d-flex justify-content-between align-items-center mt-auto pt-2">
+        <span class="tcv-product-price">₹{{ product.price|floatformat:0 }}</span>
+        <span class="tcv-card-cta">View Product</span>
+      </div>
+    </div>
+  </a>
+</article>

@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block live_page %}catalog{% endblock %}
+{% block title %}Shop Products — {{ site_settings.site_name|default:"TopClosetVault" }}{% endblock %}
+
+{% block content %}
+<section class="tcv-section" aria-labelledby="shop-heading">
+  <div class="container">
+    <div class="mb-4">
+      <p class="tcv-eyebrow mb-2">Shop</p>
+      <h1 id="shop-heading" class="tcv-section-title mb-2">All Products</h1>
+      <p class="tcv-section-lead mb-0">Search, filter, and sort items. Draft items are always hidden.</p>
+    </div>
+
+    <div class="row g-4">
+      <!-- Search & Filter Form -->
+      <aside class="col-12 col-lg-3" aria-label="Search and filter products">
+        <form method="get" action="{% url 'catalog:index' %}" class="tcv-filter-card">
+          <div class="mb-3">
+            <label for="filter-q" class="form-label tcv-label">Search</label>
+            <input
+              id="filter-q"
+              type="search"
+              name="q"
+              value="{{ filters.q }}"
+              class="form-control tcv-input"
+              placeholder="Bag, watch, brand..."
+            >
+          </div>
+
+          <div class="mb-3">
+            <label for="filter-category" class="form-label tcv-label">Category</label>
+            <select id="filter-category" name="category" class="form-select tcv-input">
+              <option value="">All categories</option>
+              {% for cat in categories %}
+                <option value="{{ cat.slug }}" {% if filters.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label for="filter-brand" class="form-label tcv-label">Brand</label>
+            <select id="filter-brand" name="brand" class="form-select tcv-input">
+              <option value="">All brands</option>
+              {% for brand in brands %}
+                <option value="{{ brand.slug }}" {% if filters.brand == brand.slug %}selected{% endif %}>{{ brand.name }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label for="filter-condition" class="form-label tcv-label">Condition</label>
+            <select id="filter-condition" name="condition" class="form-select tcv-input">
+              <option value="">Any condition</option>
+              {% for value, label in conditions %}
+                <option value="{{ value }}" {% if filters.condition == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label for="filter-status" class="form-label tcv-label">Status</label>
+            <select id="filter-status" name="status" class="form-select tcv-input">
+              <option value="">All visible statuses</option>
+              {% for value, label in statuses %}
+                <option value="{{ value }}" {% if filters.status == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label for="filter-min" class="form-label tcv-label">Min price</label>
+              <input id="filter-min" type="number" name="min_price" min="0" value="{{ filters.min_price }}" class="form-control tcv-input" placeholder="0">
+            </div>
+            <div class="col-6">
+              <label for="filter-max" class="form-label tcv-label">Max price</label>
+              <input id="filter-max" type="number" name="max_price" min="0" value="{{ filters.max_price }}" class="form-control tcv-input" placeholder="Any">
+            </div>
+          </div>
+
+          <div class="mb-4">
+            <label for="filter-sort" class="form-label tcv-label">Sort by</label>
+            <select id="filter-sort" name="sort" class="form-select tcv-input">
+              {% for value, label in sort_options %}
+                <option value="{{ value }}" {% if filters.sort == value %}selected{% endif %}>{{ label }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="d-grid gap-2">
+            <button type="submit" class="btn tcv-btn-primary">Apply Filters</button>
+            <a href="{% url 'catalog:index' %}" class="btn tcv-btn-outline">Reset</a>
+          </div>
+        </form>
+      </aside>
+
+      <!-- Live Product Grid -->
+      <div class="col-12 col-lg-9" id="tcv-catalog-live">
+        {% include "catalog/partials/product_grid.html" %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

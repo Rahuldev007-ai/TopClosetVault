@@ -1,0 +1,284 @@
+"""Dynamic website content models managed from Django admin."""
+from django.db import models
+
+from .validators import validate_image_upload, validate_indian_phone_number
+
+
+class SiteSettings(models.Model):
+    """Single record holding website name, logo, contact info, and footer links."""
+
+    site_name = models.CharField(
+        "Website name",
+        max_length=120,
+        default="TopClosetVault",
+        help_text="Shown in the header, browser tab, and footer.",
+    )
+    tagline = models.CharField(
+        "Short tagline",
+        max_length=200,
+        default="Pre-owned luxury fashion, checked with care.",
+        help_text="One short sentence shown in the footer.",
+    )
+    logo = models.ImageField(
+        "Logo image",
+        upload_to="products/site/",
+        blank=True,
+        null=True,
+        validators=[validate_image_upload],
+        help_text="Optional. JPG, PNG, or WEBP, max 5 MB. If empty, the TCV text badge is shown.",
+    )
+    contact_email = models.EmailField(
+        "Contact email",
+        blank=True,
+        help_text="Email address shown on the Contact page and footer.",
+    )
+    contact_phone = models.CharField(
+        "Contact mobile number",
+        max_length=16,
+        blank=True,
+        validators=[validate_indian_phone_number],
+        help_text="Optional 10-digit Indian mobile number (you can add +91).",
+    )
+    contact_address = models.TextField(
+        "Office address",
+        blank=True,
+        help_text="Short address or city shown on the Contact page.",
+    )
+    instagram_url = models.URLField(
+        "Instagram link",
+        blank=True,
+        help_text="Full link starting with https:// (leave blank to hide).",
+    )
+    facebook_url = models.URLField(
+        "Facebook link",
+        blank=True,
+        help_text="Full link starting with https:// (leave blank to hide).",
+    )
+    x_url = models.URLField(
+        "X (Twitter) link",
+        blank=True,
+        help_text="Full link starting with https:// (leave blank to hide).",
+    )
+    footer_note = models.CharField(
+        "Footer note",
+        max_length=200,
+        default="Pre-owned luxury fashion in India.",
+        help_text="Short line shown at the bottom of the footer.",
+    )
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Website settings"
+        verbose_name_plural = "Website settings"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        """Return the single settings record, creating default values if needed."""
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+    def __str__(self) -> str:
+        return self.site_name
+
+
+class HomeBanner(models.Model):
+    """Hero banner shown at the top of the home page."""
+
+    label = models.CharField(
+        "Small label",
+        max_length=80,
+        blank=True,
+        help_text="Short text shown above the main heading, like 'Pre-Owned Luxury'.",
+    )
+    title = models.CharField(
+        "Main heading",
+        max_length=160,
+        help_text="Keep it short and clear.",
+    )
+    subtitle = models.TextField(
+        "Short description",
+        blank=True,
+        help_text="One or two short sentences under the heading.",
+    )
+    image = models.ImageField(
+        "Banner photo",
+        upload_to="products/banners/",
+        blank=True,
+        null=True,
+        validators=[validate_image_upload],
+        help_text="JPG, PNG, or WEBP, max 5 MB. Best shape is upright (portrait).",
+    )
+    primary_button_text = models.CharField(
+        "Main button text",
+        max_length=40,
+        default="View Products",
+        help_text="Example: View Products",
+    )
+    primary_button_url = models.CharField(
+        "Main button link",
+        max_length=200,
+        default="/catalog/",
+        help_text="Use a path like /catalog/ or a full https:// link.",
+    )
+    secondary_button_text = models.CharField(
+        "Second button text",
+        max_length=40,
+        blank=True,
+        help_text="Leave blank to hide the second button.",
+    )
+    secondary_button_url = models.CharField(
+        "Second button link",
+        max_length=200,
+        blank=True,
+        help_text="Example: /contact/",
+    )
+    sort_order = models.PositiveIntegerField(
+        "Order",
+        default=0,
+        help_text="Lower numbers appear first.",
+    )
+    is_active = models.BooleanField(
+        "Show on site",
+        default=True,
+        help_text="Uncheck to hide this banner without deleting it.",
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("sort_order", "id")
+        verbose_name = "Home banner"
+        verbose_name_plural = "Home banners"
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class HowItWorksStep(models.Model):
+    """Step shown in the 'How it works' section on the home page."""
+
+    step_number = models.PositiveSmallIntegerField(
+        "Step number",
+        default=1,
+        help_text="Controls the number and order (1, 2, 3...).",
+    )
+    title = models.CharField(
+        "Title",
+        max_length=100,
+        help_text="Short action name, like 'Send Photos'.",
+    )
+    description = models.TextField(
+        "Description",
+        help_text="Explain this step in one or two easy sentences.",
+    )
+    is_active = models.BooleanField(
+        "Show on site",
+        default=True,
+        help_text="Uncheck to hide this step from the home page.",
+    )
+
+    class Meta:
+        ordering = ("step_number", "id")
+        verbose_name = "How it works step"
+        verbose_name_plural = "How it works steps"
+
+    def __str__(self) -> str:
+        return f"Step {self.step_number}: {self.title}"
+
+
+class TrustPoint(models.Model):
+    """Short promise or trust point shown on the home page."""
+
+    title = models.CharField(
+        "Title",
+        max_length=100,
+        help_text="Short heading, like 'Careful Checks'.",
+    )
+    description = models.TextField(
+        "Description",
+        help_text="One short sentence explaining why buyers can trust you.",
+    )
+    sort_order = models.PositiveIntegerField(
+        "Order",
+        default=0,
+        help_text="Lower numbers appear first.",
+    )
+    is_active = models.BooleanField(
+        "Show on site",
+        default=True,
+        help_text="Uncheck to hide this point.",
+    )
+
+    class Meta:
+        ordering = ("sort_order", "id")
+        verbose_name = "Trust point"
+        verbose_name_plural = "Trust points"
+
+    def __str__(self) -> str:
+        return self.title
+
+
+class FAQ(models.Model):
+    """Frequently asked question shown on the home page."""
+
+    question = models.CharField(
+        "Question",
+        max_length=200,
+        help_text="Write the question the way a customer would ask it.",
+    )
+    answer = models.TextField(
+        "Answer",
+        help_text="Write a short, clear answer.",
+    )
+    sort_order = models.PositiveIntegerField(
+        "Order",
+        default=0,
+        help_text="Lower numbers appear first.",
+    )
+    is_active = models.BooleanField(
+        "Show on site",
+        default=True,
+        help_text="Uncheck to hide this question.",
+    )
+
+    class Meta:
+        ordering = ("sort_order", "id")
+        verbose_name = "FAQ"
+        verbose_name_plural = "FAQs"
+
+    def __str__(self) -> str:
+        return self.question
+
+
+class ContactMessage(models.Model):
+    """Message sent by a visitor using the Contact page."""
+
+    name = models.CharField("Full name", max_length=120)
+    email = models.EmailField("Email address")
+    phone = models.CharField(
+        "Mobile number",
+        max_length=16,
+        blank=True,
+        validators=[validate_indian_phone_number],
+        help_text="Optional 10-digit Indian mobile number.",
+    )
+    subject = models.CharField("Topic", max_length=160)
+    message = models.TextField("Message")
+    is_read = models.BooleanField(
+        "Read",
+        default=False,
+        help_text="Check this box after you read or reply to the message.",
+    )
+    created_at = models.DateTimeField("Sent on", auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+        verbose_name = "Contact message"
+        verbose_name_plural = "Contact messages"
+
+    def __str__(self) -> str:
+        return f"{self.subject} — {self.name}"

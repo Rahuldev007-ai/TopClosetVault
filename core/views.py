@@ -1,152 +1,154 @@
+import hashlib
+import time
+
+from django.contrib import messages
 from django.http import HttpRequest, HttpResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
+
+from catalog.models import Category, Product
+
+from .forms import ContactForm
+from .models import FAQ, HomeBanner, HowItWorksStep, TrustPoint
+
+CONTACT_COOLDOWN_SECONDS = 30
 
 FEATURE_META = {
-    "catalog": {
-        "eyebrow": "Curated Edit",
-        "title": "The Collection",
-        "description": "Our curated catalog of authenticated pre-owned handbags, timepieces, ready-to-wear, and footwear is opening soon.",
-    },
-    "handbags": {
-        "eyebrow": "Category Preview",
-        "title": "Luxury Handbags",
-        "description": "Structured silhouettes, archival classics, and everyday icons—each individually inspected before listing.",
-    },
-    "watches": {
-        "eyebrow": "Category Preview",
-        "title": "Watches & Fine Jewelry",
-        "description": "Timeless horology and heirloom pieces, prepared with provenance review and careful presentation.",
-    },
-    "apparel": {
-        "eyebrow": "Category Preview",
-        "title": "Ready-to-Wear",
-        "description": "Tailored outerwear, knitwear, and runway staples selected for craftsmanship, fabric, and condition.",
-    },
-    "footwear": {
-        "eyebrow": "Category Preview",
-        "title": "Footwear",
-        "description": "From sculptural heels to polished leather flats, every pair is graded transparently before joining the vault.",
-    },
     "consignments": {
-        "eyebrow": "Seller Concierge",
-        "title": "Consign With Us",
-        "description": "Submit pieces from your wardrobe for valuation, authentication, photography, and white-glove fulfillment.",
+        "eyebrow": "Coming Soon",
+        "title": "Sell With Us",
+        "description": "Our online selling form is coming soon. For now, please send us a message on the Contact page.",
     },
     "authenticity": {
-        "eyebrow": "Trust & Verification",
-        "title": "Authentication Process",
-        "description": "Our multi-point physical and documentation review workflow will be available here in an upcoming release.",
+        "eyebrow": "Coming Soon",
+        "title": "How We Check Items",
+        "description": "Our full inspection guide is coming soon. Every item is checked carefully before it is shown on the site.",
     },
     "valuation": {
-        "eyebrow": "Market Guidance",
-        "title": "Valuation & Estimates",
-        "description": "Request transparent resale estimates based on brand, model, condition, and included accessories.",
+        "eyebrow": "Coming Soon",
+        "title": "Price Check",
+        "description": "Our price estimate tool is coming soon. You can ask us about an item using the Contact page.",
     },
     "shipping": {
-        "eyebrow": "White-Glove Logistics",
-        "title": "Insured Shipping",
-        "description": "End-to-end pickup, protective packaging, and tracked delivery details are coming soon.",
+        "eyebrow": "Coming Soon",
+        "title": "Delivery Info",
+        "description": "Full delivery and tracking details are coming soon. Please contact us if you have a delivery question.",
     },
     "accounts": {
-        "eyebrow": "Member Access",
-        "title": "Client Accounts",
-        "description": "Sign-in, wishlists, order tracking, and consignment dashboards are arriving in the next milestone.",
+        "eyebrow": "Coming Soon",
+        "title": "My Account",
+        "description": "Customer sign-in and wishlists are coming soon.",
     },
     "cart": {
-        "eyebrow": "Shopping Bag",
-        "title": "Your Bag",
-        "description": "Cart and reservation functionality will be introduced alongside the catalog launch.",
+        "eyebrow": "Coming Soon",
+        "title": "Shopping Bag",
+        "description": "The shopping bag and checkout are coming soon. You can browse all items in the shop now.",
     },
     "orders": {
-        "eyebrow": "Client Orders",
-        "title": "Order History",
-        "description": "Track purchases, care documents, and delivery updates from your account once checkout launches.",
+        "eyebrow": "Coming Soon",
+        "title": "My Orders",
+        "description": "Order tracking will be ready once checkout opens.",
     },
 }
 
 
-def home(request: HttpRequest) -> HttpResponse:
-    """Render the TopClosetVault landing page."""
-    categories = [
-        {
-            "slug": "handbags",
-            "title": "Handbags",
-            "subtitle": "Structured icons & archival silhouettes",
-            "image": "images/category-handbags.jpg",
-            "alt": "Minimalist caramel calfskin leather handbag on a limestone block",
-        },
-        {
-            "slug": "watches",
-            "title": "Watches & Jewelry",
-            "subtitle": "Enduring craft & refined accents",
-            "image": "images/category-watches.jpg",
-            "alt": "Classic dress wristwatch with champagne dial and espresso leather strap on ivory linen",
-        },
-        {
-            "slug": "apparel",
-            "title": "Ready-to-Wear",
-            "subtitle": "Tailored outerwear & quiet staples",
-            "image": "images/category-apparel.jpg",
-            "alt": "Tailored ivory cashmere trench coat draped on a brushed-brass valet stand",
-        },
-        {
-            "slug": "footwear",
-            "title": "Footwear",
-            "subtitle": "Architectural heels & leather essentials",
-            "image": "images/category-footwear.jpg",
-            "alt": "Pair of sculptural black leather slingback heels on travertine stone",
-        },
-    ]
+def _home_context() -> dict:
+    banners = list(HomeBanner.objects.filter(is_active=True).order_by("sort_order", "id"))
+    categories = list(Category.objects.filter(is_active=True).order_by("sort_order", "name"))
+    featured_products = list(
+        Product.objects.public()
+        .filter(is_featured=True)
+        .select_related("category", "brand")
+        .prefetch_related("images")[:8]
+    )
+    steps = list(HowItWorksStep.objects.filter(is_active=True).order_by("step_number", "id"))
+    trust_points = list(TrustPoint.objects.filter(is_active=True).order_by("sort_order", "id"))
+    faqs = list(FAQ.objects.filter(is_active=True).order_by("sort_order", "id"))
 
-    steps = [
-        {
-            "number": "01",
-            "title": "Submit & Evaluate",
-            "description": "Share details and clear photographs of your piece. Our team prepares a transparent valuation range.",
-        },
-        {
-            "number": "02",
-            "title": "Authenticate & Prepare",
-            "description": "Items undergo a detailed inspection of materials, hardware, stitching, and provenance records.",
-        },
-        {
-            "number": "03",
-            "title": "List & Dispatch",
-            "description": "Once approved, your piece is presented in the vault and dispatched with careful protective packaging.",
-        },
-    ]
-
-    pillars = [
-        {
-            "title": "Multi-Point Inspection",
-            "description": "Hardware, stitching, serial conventions, lining, and finish are reviewed systematically before listing.",
-        },
-        {
-            "title": "Honest Condition Grading",
-            "description": "Every mark, patina, or missing accessory is documented plainly so buyers know exactly what arrives.",
-        },
-        {
-            "title": "Traceable Handling",
-            "description": "From initial submission to final delivery, each piece is tracked with care through dedicated workflows.",
-        },
-    ]
-
-    context = {
+    return {
+        "banners": banners,
         "categories": categories,
+        "featured_products": featured_products,
         "steps": steps,
-        "pillars": pillars,
+        "trust_points": trust_points,
+        "faqs": faqs,
     }
-    return render(request, "core/home.html", context)
+
+
+def home(request: HttpRequest) -> HttpResponse:
+    """Render the database-driven home page."""
+    return render(request, "core/home.html", _home_context())
+
+
+def home_partial(request: HttpRequest) -> HttpResponse:
+    """Return the home page main sections for live WebSocket refresh."""
+    return render(request, "core/partials/home_content.html", _home_context())
+
+
+def header_partial(request: HttpRequest) -> HttpResponse:
+    """Return the navbar markup for live WebSocket refresh."""
+    return render(request, "partials/navbar.html")
+
+
+def footer_partial(request: HttpRequest) -> HttpResponse:
+    """Return the footer markup for live WebSocket refresh."""
+    return render(request, "partials/footer.html")
+
+
+def contact(request: HttpRequest) -> HttpResponse:
+    """Contact form with validation, spam trap, and duplicate submission guard."""
+    if request.method == "POST":
+        form = ContactForm(request.POST)
+        if form.is_valid():
+            now = time.time()
+            fingerprint_raw = (
+                f"{form.cleaned_data['email'].lower()}|"
+                f"{form.cleaned_data['subject'].strip().lower()}|"
+                f"{form.cleaned_data['message'].strip().lower()}"
+            )
+            fingerprint = hashlib.sha256(fingerprint_raw.encode("utf-8")).hexdigest()
+
+            last_sent_at = request.session.get("contact_last_sent_at", 0)
+            last_fingerprint = request.session.get("contact_last_fingerprint", "")
+
+            if last_fingerprint == fingerprint and (now - last_sent_at) < 300:
+                messages.warning(
+                    request,
+                    "You already sent this message. Please wait before sending it again.",
+                )
+                return redirect("core:contact")
+
+            if (now - last_sent_at) < CONTACT_COOLDOWN_SECONDS:
+                wait_seconds = int(CONTACT_COOLDOWN_SECONDS - (now - last_sent_at)) + 1
+                messages.warning(
+                    request,
+                    f"Please wait {wait_seconds} seconds before sending another message.",
+                )
+                return render(request, "core/contact.html", {"form": form}, status=429)
+
+            form.save()
+            request.session["contact_last_sent_at"] = now
+            request.session["contact_last_fingerprint"] = fingerprint
+            messages.success(
+                request,
+                "Thank you! Your message has been sent. We will reply soon.",
+            )
+            return redirect("core:contact")
+        else:
+            messages.error(request, "Please fix the marked fields and try again.")
+    else:
+        form = ContactForm()
+
+    return render(request, "core/contact.html", {"form": form})
 
 
 def coming_soon(request: HttpRequest, feature: str = "catalog") -> HttpResponse:
-    """Render a polished coming-soon page for unbuilt Week 1 routes."""
+    """Render a simple coming-soon page for future features."""
     meta = FEATURE_META.get(
         feature,
         {
-            "eyebrow": "Upcoming Release",
-            "title": "Coming Soon",
-            "description": "This section of TopClosetVault is currently in development and will be available in an upcoming release.",
+            "eyebrow": "Coming Soon",
+            "title": "This Page Is Coming Soon",
+            "description": "We are still building this section. Please check back soon or visit our shop.",
         },
     )
     return render(request, "core/coming_soon.html", {"feature": meta})

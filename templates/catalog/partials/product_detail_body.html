@@ -1,0 +1,77 @@
+<nav class="mb-4" aria-label="Breadcrumb">
+  <a href="{% url 'catalog:index' %}" class="tcv-text-link">&larr; Back to Shop</a>
+</nav>
+
+<div class="row g-5">
+  <!-- Photos -->
+  <div class="col-12 col-lg-6">
+    {% if images %}
+      <div class="tcv-detail-main-frame mb-3">
+        <img
+          id="tcv-main-product-image"
+          src="{{ images.0.image.url }}"
+          alt="{{ images.0.alt_text|default:product.name }}"
+          class="img-fluid tcv-detail-main-img"
+        >
+      </div>
+
+      {% if images|length > 1 %}
+        <div class="d-flex flex-wrap gap-2" aria-label="Product photo thumbnails">
+          {% for img in images %}
+            <button
+              type="button"
+              class="tcv-thumb-btn {% if forloop.first %}is-active{% endif %}"
+              data-src="{{ img.image.url }}"
+              data-alt="{{ img.alt_text|default:product.name }}"
+              aria-label="Show photo {{ forloop.counter }}"
+            >
+              <img src="{{ img.image.url }}" alt="" class="tcv-thumb-img">
+            </button>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="tcv-empty-media">
+        <p class="mb-0">No photos added for this item yet.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Info -->
+  <div class="col-12 col-lg-6">
+    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+      <span class="tcv-badge tcv-badge-static tcv-badge-{{ product.status }}">{{ product.get_status_display }}</span>
+      <span class="tcv-meta-chip">{{ product.get_condition_display }}</span>
+    </div>
+
+    <p class="tcv-eyebrow mb-2">{{ product.brand.name }} &middot; {{ product.category.name }}</p>
+    <h1 class="tcv-section-title mb-3">{{ product.name }}</h1>
+    <p class="tcv-detail-price mb-4">₹{{ product.price|floatformat:0 }}</p>
+
+    <div class="tcv-detail-desc mb-4">
+      <h2 class="tcv-footer-heading text-dark mb-2">About this item</h2>
+      <p class="mb-0">{{ product.description|linebreaksbr }}</p>
+    </div>
+
+    <div class="d-flex flex-wrap gap-3">
+      <a href="{% url 'core:contact' %}" class="btn tcv-btn-primary">Ask About This Item</a>
+      <a href="{% url 'catalog:index' %}?category={{ product.category.slug }}" class="btn tcv-btn-outline">More {{ product.category.name }}</a>
+    </div>
+  </div>
+</div>
+
+<!-- Similar Products -->
+<section class="mt-5 pt-5 border-top" aria-labelledby="similar-heading">
+  <h2 id="similar-heading" class="tcv-section-title h2 mb-4">Similar Products</h2>
+  {% if similar_products %}
+    <div class="row g-4">
+      {% for item in similar_products %}
+        <div class="col-12 col-sm-6 col-lg-3">
+          {% include "catalog/partials/product_card.html" with product=item %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="tcv-muted mb-0">No similar products are available right now.</p>
+  {% endif %}
+</section>

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block live_page %}product{% endblock %}
+{% block body_attrs %}data-product-slug="{{ product.slug }}"{% endblock %}
+{% block title %}{{ product.name }} — {{ site_settings.site_name|default:"TopClosetVault" }}{% endblock %}
+
+{% block content %}
+<section class="tcv-section">
+  <div class="container" id="tcv-product-live">
+    {% include "catalog/partials/product_detail_body.html" %}
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("click", (event) => {
+    const btn = event.target.closest(".tcv-thumb-btn");
+    if (!btn) return;
+    const mainImg = document.getElementById("tcv-main-product-image");
+    if (!mainImg) return;
+    mainImg.src = btn.dataset.src;
+    mainImg.alt = btn.dataset.alt || "";
+    document.querySelectorAll(".tcv-thumb-btn").forEach((b) => b.classList.remove("is-active"));
+    btn.classList.add("is-active");
+  });
+</script>
+{% endblock %}

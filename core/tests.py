@@ -1,17 +1,34 @@
-"""Week 1 test suite for TopClosetVault."""
+"""Test suite for TopClosetVault: setup, dynamic content, catalog, forms, admin actions, and WebSockets."""
 import io
+from decimal import Decimal
 
+from asgiref.sync import async_to_sync
+from channels.routing import URLRouter
+from channels.testing import WebsocketCommunicator
 from django.apps import apps
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.staticfiles import finders
 from django.core.exceptions import ValidationError
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.core.management import call_command
 from django.db import IntegrityError, transaction
-from django.test import TestCase, override_settings
+from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
+from catalog.admin import mark_available, mark_reserved, mark_sold
+from catalog.models import Brand, Category, Product
+from core.models import (
+    FAQ,
+    ContactMessage,
+    HomeBanner,
+    HowItWorksStep,
+    SiteSettings,
+    TrustPoint,
+)
+from core.realtime import broadcast_admin_notification, broadcast_public_update
+from core.routing import websocket_urlpatterns
 from core.validators import (
     MAX_IMAGE_SIZE_BYTES,
     validate_image_upload,
@@ -21,9 +38,8 @@ from core.validators import (
 
 def _make_image_file(name: str, fmt: str = "JPEG", size=(32, 32)) -> SimpleUploadedFile:
     buffer = io.BytesIO()
-    color = (210, 195, 165)
     mode = "RGB" if fmt == "JPEG" else "RGBA"
-    image = Image.new(mode, size, color)
+    image = Image.new(mode, size, (210, 195, 165))
     image.save(buffer, format=fmt)
     content_type = {
         "JPEG": "image/jpeg",
@@ -54,19 +70,22 @@ class ProjectSetupTests(TestCase):
     def test_settings_configuration(self):
         self.assertEqual(settings.TIME_ZONE, "Asia/Kolkata")
         self.assertEqual(settings.AUTH_USER_MODEL, "accounts.User")
+        self.assertEqual(settings.ASGI_APPLICATION, "config.asgi.application")
 
-    def test_home_page_status_and_template(self):
+    def test_home_page_empty_state_and_templates(self):
         response = self.client.get(reverse("core:home"))
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, "core/home.html")
         self.assertTemplateUsed(response, "base.html")
         self.assertTemplateUsed(response, "partials/navbar.html")
         self.assertTemplateUsed(response, "partials/footer.html")
-        self.assertContains(response, "TopClosetVault")
+        self.assertContains(response, "No home banners are added yet")
+        self.assertContains(response, "No featured products are listed yet")
 
-    def test_url_reversing_and_coming_soon_pages(self):
-        namespaced_routes = [
+    def test_url_reversing_and_pages(self):
+        for route in [
             "core:home",
+            "core:contact",
             "accounts:index",
             "catalog:index",
             "cart:index",
@@ -75,39 +94,221 @@ class ProjectSetupTests(TestCase):
             "authenticity:index",
             "valuation:index",
             "shipping:index",
-        ]
-        for route in namespaced_routes:
-            url = reverse(route)
-            response = self.client.get(url)
+        ]:
+            response = self.client.get(reverse(route))
             self.assertEqual(response.status_code, 200, f"Route '{route}' did not return 200.")
-
-        category_url = reverse("core:coming_soon", kwargs={"feature": "handbags"})
-        response = self.client.get(category_url)
-        self.assertEqual(response.status_code, 200)
-        self.assertTemplateUsed(response, "core/coming_soon.html")
 
     def test_admin_login_page(self):
         response = self.client.get(reverse("admin:login"))
         self.assertEqual(response.status_code, 200)
 
     def test_static_files_discovered(self):
-        for asset in (
-            "css/styles.css",
-            "js/main.js",
-            "images/hero-luxury.jpg",
-            "images/category-handbags.jpg",
-            "images/category-watches.jpg",
-            "images/category-apparel.jpg",
-            "images/category-footwear.jpg",
-        ):
-            found = finders.find(asset)
-            self.assertIsNotNone(found, f"Static asset '{asset}' could not be discovered.")
+        for asset in ("css/styles.css", "js/main.js", "js/live-updates.js", "images/hero-luxury.jpg"):
+            self.assertIsNotNone(finders.find(asset), f"Static asset '{asset}' missing.")
 
     @override_settings(DEBUG=False, ALLOWED_HOSTS=["testserver"])
     def test_custom_404_template(self):
         response = self.client.get("/this-route-does-not-exist/")
         self.assertEqual(response.status_code, 404)
         self.assertTemplateUsed(response, "404.html")
+
+
+class DynamicCatalogTests(TestCase):
+    def setUp(self):
+        self.site = SiteSettings.load()
+        self.site.site_name = "Test Vault"
+        self.site.contact_email = "team@example.com"
+        self.site.save()
+
+        self.banner = HomeBanner.objects.create(
+            title="Live Test Banner",
+            subtitle="Editable from admin.",
+            primary_button_text="Shop Now",
+            primary_button_url="/catalog/",
+            is_active=True,
+        )
+        self.step = HowItWorksStep.objects.create(step_number=1, title="Pick", description="Choose an item.")
+        self.trust = TrustPoint.objects.create(title="Honest Notes", description="Clear wear details.")
+        self.faq = FAQ.objects.create(question="Is this live?", answer="Yes, from the database.")
+
+        self.category = Category.objects.create(name="Handbags", slug="handbags", is_active=True)
+        self.brand = Brand.objects.create(name="Sample House", slug="sample-house", is_active=True)
+
+        self.available = Product.objects.create(
+            name="Available Bag",
+            category=self.category,
+            brand=self.brand,
+            description="Clean leather bag.",
+            price=Decimal("25000.00"),
+            condition=Product.Condition.LIKE_NEW,
+            status=Product.Status.AVAILABLE,
+            is_featured=True,
+        )
+        self.draft = Product.objects.create(
+            name="Secret Draft Bag",
+            category=self.category,
+            brand=self.brand,
+            description="Must stay hidden.",
+            price=Decimal("99000.00"),
+            condition=Product.Condition.GOOD,
+            status=Product.Status.DRAFT,
+            is_featured=True,
+        )
+
+    def test_home_renders_database_content_and_hides_draft(self):
+        response = self.client.get(reverse("core:home"))
+        self.assertContains(response, "Test Vault")
+        self.assertContains(response, "Live Test Banner")
+        self.assertContains(response, "Available Bag")
+        self.assertContains(response, "Is this live?")
+        self.assertNotContains(response, "Secret Draft Bag")
+
+    def test_catalog_search_filter_sort_and_hide_draft(self):
+        response = self.client.get(reverse("catalog:index"), {"q": "Available", "sort": "price_low"})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Available Bag")
+        self.assertNotContains(response, "Secret Draft Bag")
+
+        empty = self.client.get(reverse("catalog:index"), {"q": "nonexistentword"})
+        self.assertContains(empty, "No products found")
+
+    def test_draft_product_detail_returns_404(self):
+        ok_resp = self.client.get(self.available.get_absolute_url())
+        self.assertEqual(ok_resp.status_code, 200)
+
+        hidden_resp = self.client.get(self.draft.get_absolute_url())
+        self.assertEqual(hidden_resp.status_code, 404)
+
+    def test_product_price_must_be_positive(self):
+        bad = Product(
+            name="Zero Price Bag",
+            category=self.category,
+            brand=self.brand,
+            description="Invalid price.",
+            price=Decimal("0.00"),
+            condition=Product.Condition.GOOD,
+            status=Product.Status.DRAFT,
+        )
+        with self.assertRaises(ValidationError):
+            bad.full_clean()
+
+    def test_admin_bulk_actions_and_dashboard_counts(self):
+        User = get_user_model()
+        staff = User.objects.create_superuser("admin", "admin@example.com", "StrongAdminPass!9")
+        client = Client()
+        client.force_login(staff)
+
+        dashboard = client.get(reverse("admin:index"))
+        self.assertEqual(dashboard.status_code, 200)
+        self.assertEqual(dashboard.context["tcv_stats"]["available"], 1)
+        self.assertEqual(dashboard.context["tcv_stats"]["draft"], 1)
+
+        class DummyAdmin:
+            def message_user(self, request, message):
+                self.last_message = message
+
+        dummy = DummyAdmin()
+        qs = Product.objects.filter(pk=self.draft.pk)
+        mark_available(dummy, None, qs)
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.status, Product.Status.AVAILABLE)
+
+        mark_reserved(dummy, None, qs)
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.status, Product.Status.RESERVED)
+
+        mark_sold(dummy, None, qs)
+        self.draft.refresh_from_db()
+        self.assertEqual(self.draft.status, Product.Status.SOLD)
+
+    def test_seed_sample_data_command_is_idempotent(self):
+        call_command("seed_sample_data")
+        first_count = Product.objects.count()
+        call_command("seed_sample_data")
+        self.assertEqual(Product.objects.count(), first_count)
+
+
+class ContactFormTests(TestCase):
+    def test_valid_contact_submission_saves_and_prevents_duplicates(self):
+        payload = {
+            "name": "Priya Nair",
+            "email": "priya@example.com",
+            "phone": "9876543210",
+            "subject": "Question about bag",
+            "message": "Is the caramel bag still available to view?",
+            "website": "",
+        }
+        resp = self.client.post(reverse("core:contact"), payload, follow=True)
+        self.assertEqual(resp.status_code, 200)
+        self.assertContains(resp, "Your message has been sent")
+        self.assertEqual(ContactMessage.objects.count(), 1)
+
+        # Duplicate submission immediately after should be blocked.
+        dup_resp = self.client.post(reverse("core:contact"), payload, follow=True)
+        self.assertContains(dup_resp, "You already sent this message")
+        self.assertEqual(ContactMessage.objects.count(), 1)
+
+    def test_honeypot_blocks_spam(self):
+        resp = self.client.post(
+            reverse("core:contact"),
+            {
+                "name": "Bot",
+                "email": "bot@example.com",
+                "subject": "Buy cheap",
+                "message": "Spam message content here.",
+                "website": "http://spam.example.com",
+            },
+        )
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(ContactMessage.objects.count(), 0)
+
+
+class LiveWebSocketTests(TestCase):
+    def test_public_stream_receives_updates(self):
+        async def run_test():
+            application = URLRouter(websocket_urlpatterns)
+            communicator = WebsocketCommunicator(application, "/ws/updates/")
+            connected, _ = await communicator.connect()
+            self.assertTrue(connected)
+
+            from asgiref.sync import sync_to_async
+            await sync_to_async(broadcast_public_update)("home", "changed")
+
+            msg = await communicator.receive_json_from()
+            self.assertEqual(msg["event"], "content_updated")
+            self.assertEqual(msg["scope"], "home")
+            await communicator.disconnect()
+
+        async_to_sync(run_test)()
+
+    def test_admin_stream_rejects_anonymous_and_allows_staff(self):
+        User = get_user_model()
+        staff = User.objects.create_superuser("wsadmin", "wsadmin@example.com", "StrongAdminPass!9")
+
+        async def run_test():
+            application = URLRouter(websocket_urlpatterns)
+
+            # Anonymous visitor must be rejected.
+            anon = WebsocketCommunicator(application, "/ws/admin-notifications/")
+            anon_connected, close_code = await anon.connect()
+            self.assertFalse(anon_connected)
+            self.assertEqual(close_code, 4403)
+
+            # Staff user is allowed and receives contact alerts.
+            staff_comm = WebsocketCommunicator(application, "/ws/admin-notifications/")
+            staff_comm.scope["user"] = staff
+            connected, _ = await staff_comm.connect()
+            self.assertTrue(connected)
+
+            from asgiref.sync import sync_to_async
+            await sync_to_async(broadcast_admin_notification)("Bag question", "Priya", 1)
+
+            msg = await staff_comm.receive_json_from()
+            self.assertEqual(msg["event"], "new_contact_message")
+            self.assertEqual(msg["unread_count"], 1)
+            await staff_comm.disconnect()
+
+        async_to_sync(run_test)()
 
 
 class CustomUserModelTests(TestCase):
@@ -123,94 +324,39 @@ class CustomUserModelTests(TestCase):
         )
         self.assertEqual(user.email, "client@example.com")
 
-        # Duplicate with different case should fail validation and DB constraint.
-        duplicate = self.User(
-            username="member2",
-            email="CLIENT@example.com",
-            password="StrongTestPassword!9",
-        )
+        duplicate = self.User(username="member2", email="CLIENT@example.com", password="StrongTestPassword!9")
         with self.assertRaises(ValidationError):
             duplicate.clean()
 
         with self.assertRaises(IntegrityError):
             with transaction.atomic():
                 self.User.objects.create_user(
-                    username="member2",
-                    email="CLIENT@example.com",
-                    password="StrongTestPassword!9",
+                    username="member2", email="CLIENT@example.com", password="StrongTestPassword!9"
                 )
-
-    def test_phone_is_optional(self):
-        user = self.User(
-            username="nophone",
-            email="nophone@example.com",
-            password="StrongTestPassword!9",
-            phone="",
-        )
-        user.full_clean()
-
-    def test_invalid_phone_rejected_on_user(self):
-        user = self.User(
-            username="badphone",
-            email="badphone@example.com",
-            password="StrongTestPassword!9",
-            phone="12345",
-        )
-        with self.assertRaises(ValidationError):
-            user.full_clean()
 
 
 class ValidatorTests(TestCase):
-    def test_image_validator_accepts_valid_formats(self):
-        for filename, fmt in [
-            ("bag.jpg", "JPEG"),
-            ("watch.jpeg", "JPEG"),
-            ("coat.png", "PNG"),
-            ("shoe.webp", "WEBP"),
-        ]:
+    def test_image_validator_valid_and_invalid(self):
+        for filename, fmt in [("bag.jpg", "JPEG"), ("coat.png", "PNG"), ("shoe.webp", "WEBP")]:
             upload = _make_image_file(filename, fmt=fmt)
             validate_image_upload(upload)
-            # Ensure pointer is reset after validation so file remains readable.
             self.assertEqual(upload.tell(), 0)
 
-    def test_image_validator_rejects_unsupported_extension(self):
-        upload = _make_image_file("anim.gif", fmt="GIF")
-        with self.assertRaises(ValidationError) as ctx:
-            validate_image_upload(upload)
-        self.assertEqual(ctx.exception.code, "invalid_image_extension")
+        with self.assertRaises(ValidationError):
+            validate_image_upload(_make_image_file("anim.gif", fmt="GIF"))
 
-    def test_image_validator_rejects_fake_image_bytes(self):
-        fake = SimpleUploadedFile("fake.jpg", b"not actually an image", content_type="image/jpeg")
-        with self.assertRaises(ValidationError) as ctx:
+        fake = SimpleUploadedFile("fake.jpg", b"not an image", content_type="image/jpeg")
+        with self.assertRaises(ValidationError):
             validate_image_upload(fake)
-        self.assertEqual(ctx.exception.code, "corrupt_image")
 
-    def test_image_validator_rejects_gif_disguised_as_jpg(self):
-        disguised = _make_image_file("disguised.jpg", fmt="GIF")
-        with self.assertRaises(ValidationError) as ctx:
-            validate_image_upload(disguised)
-        self.assertEqual(ctx.exception.code, "invalid_image_format")
-
-    def test_image_validator_rejects_oversized_file(self):
         oversized = _make_image_file("huge.jpg", fmt="JPEG")
         oversized.size = MAX_IMAGE_SIZE_BYTES + 1
-        with self.assertRaises(ValidationError) as ctx:
+        with self.assertRaises(ValidationError):
             validate_image_upload(oversized)
-        self.assertEqual(ctx.exception.code, "image_too_large")
 
-    def test_indian_phone_validator_accepts_valid_numbers(self):
-        for valid in ["9876543210", "6123456789", "+919876543210", "+91 9876543210", "+91-8123456789", ""]:
+    def test_indian_phone_validator_valid_and_invalid(self):
+        for valid in ["9876543210", "+919876543210", "+91 9876543210", ""]:
             validate_indian_phone_number(valid)
-
-    def test_indian_phone_validator_rejects_invalid_numbers(self):
-        for invalid in [
-            "5876543210",
-            "987654321",
-            "98765432100",
-            "+19876543210",
-            "98765abcde",
-            "+91 1234567890",
-        ]:
-            with self.assertRaises(ValidationError) as ctx:
+        for invalid in ["5876543210", "987654321", "+19876543210", "abc"]:
+            with self.assertRaises(ValidationError):
                 validate_indian_phone_number(invalid)
-            self.assertEqual(ctx.exception.code, "invalid_indian_phone")

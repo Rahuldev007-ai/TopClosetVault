@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block live_page %}contact{% endblock %}
+{% block title %}Contact Us — {{ site_settings.site_name|default:"TopClosetVault" }}{% endblock %}
+
+{% block content %}
+<section class="tcv-section" aria-labelledby="contact-heading">
+  <div class="container">
+    <div class="row g-5">
+      <div class="col-12 col-lg-5">
+        <p class="tcv-eyebrow mb-2">Get In Touch</p>
+        <h1 id="contact-heading" class="tcv-section-title mb-3">Contact Us</h1>
+        <p class="tcv-section-lead mb-4">
+          Have a question about a product? Send us a short message and our team will reply soon.
+        </p>
+
+        <div class="tcv-contact-card">
+          {% if site_settings.contact_email %}
+            <div class="mb-3">
+              <div class="tcv-field-label">Email</div>
+              <a href="mailto:{{ site_settings.contact_email }}" class="tcv-contact-value">{{ site_settings.contact_email }}</a>
+            </div>
+          {% endif %}
+          {% if site_settings.contact_phone %}
+            <div class="mb-3">
+              <div class="tcv-field-label">Phone</div>
+              <a href="tel:{{ site_settings.contact_phone }}" class="tcv-contact-value">{{ site_settings.contact_phone }}</a>
+            </div>
+          {% endif %}
+          {% if site_settings.contact_address %}
+            <div>
+              <div class="tcv-field-label">Address</div>
+              <p class="mb-0 tcv-contact-value">{{ site_settings.contact_address }}</p>
+            </div>
+          {% endif %}
+          {% if not site_settings.contact_email and not site_settings.contact_phone and not site_settings.contact_address %}
+            <p class="mb-0 tcv-muted">Contact details can be added in Django admin.</p>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-7">
+        <form method="post" action="{% url 'core:contact' %}" class="tcv-form-card" id="contactForm" novalidate>
+          {% csrf_token %}
+
+          <!-- Hidden spam check field. Do not fill out. -->
+          <div class="tcv-honeypot" aria-hidden="true">
+            <label for="{{ form.website.id_for_label }}">Leave this blank</label>
+            {{ form.website }}
+          </div>
+
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger tcv-alert" role="alert">
+              {% for error in form.non_field_errors %}
+                <div>{{ error }}</div>
+              {% endfor %}
+            </div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-12 col-md-6">
+              <label for="{{ form.name.id_for_label }}" class="form-label tcv-label">{{ form.name.label }} *</label>
+              {{ form.name }}
+              {% if form.name.errors %}
+                <div class="invalid-feedback d-block">{{ form.name.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="{{ form.email.id_for_label }}" class="form-label tcv-label">{{ form.email.label }} *</label>
+              {{ form.email }}
+              {% if form.email.errors %}
+                <div class="invalid-feedback d-block">{{ form.email.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="{{ form.phone.id_for_label }}" class="form-label tcv-label">{{ form.phone.label }}</label>
+              {{ form.phone }}
+              <div class="form-text tcv-help">10-digit Indian mobile number (optional).</div>
+              {% if form.phone.errors %}
+                <div class="invalid-feedback d-block">{{ form.phone.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-12 col-md-6">
+              <label for="{{ form.subject.id_for_label }}" class="form-label tcv-label">{{ form.subject.label }} *</label>
+              {{ form.subject }}
+              {% if form.subject.errors %}
+                <div class="invalid-feedback d-block">{{ form.subject.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-12">
+              <label for="{{ form.message.id_for_label }}" class="form-label tcv-label">{{ form.message.label }} *</label>
+              {{ form.message }}
+              {% if form.message.errors %}
+                <div class="invalid-feedback d-block">{{ form.message.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-3 mt-4">
+            <button type="submit" class="btn tcv-btn-primary" id="contactSubmitBtn">
+              <span class="tcv-btn-label">Send Message</span>
+            </button>
+            <span id="contactLoading" class="tcv-muted small" hidden>Sending your message...</span>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const form = document.getElementById("contactForm");
+    const submitBtn = document.getElementById("contactSubmitBtn");
+    const loadingText = document.getElementById("contactLoading");
+    if (!form || !submitBtn) return;
+
+    let submitting = false;
+    form.addEventListener("submit", (event) => {
+      if (submitting) {
+        event.preventDefault();
+        return;
+      }
+
+      if (!form.checkValidity()) {
+        event.preventDefault();
+        event.stopPropagation();
+        form.classList.add("was-validated");
+        return;
+      }
+
+      submitting = true;
+      submitBtn.disabled = true;
+      const label = submitBtn.querySelector(".tcv-btn-label");
+      if (label) label.textContent = "Sending...";
+      if (loadingText) loadingText.hidden = false;
+    });
+  });
+</script>
+{% endblock %}

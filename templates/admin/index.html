@@ -1,0 +1,29 @@
+{% extends "admin/index.html" %}
+
+{% block content %}
+  {% if tcv_stats %}
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-bottom:24px;">
+      <a href="/admin/catalog/product/?status__exact=draft" style="background:#f5f1e8;border:1px solid #dfd7c8;padding:14px;border-radius:4px;text-decoration:none;color:#1f1e1c;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#5a544b;">Draft products</div>
+        <div style="font-size:28px;font-weight:600;margin-top:4px;">{{ tcv_stats.draft }}</div>
+      </a>
+      <a href="/admin/catalog/product/?status__exact=available" style="background:#f5f1e8;border:1px solid #dfd7c8;padding:14px;border-radius:4px;text-decoration:none;color:#1f1e1c;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#5a544b;">Available</div>
+        <div style="font-size:28px;font-weight:600;margin-top:4px;color:#2f6b3d;">{{ tcv_stats.available }}</div>
+      </a>
+      <a href="/admin/catalog/product/?status__exact=reserved" style="background:#f5f1e8;border:1px solid #dfd7c8;padding:14px;border-radius:4px;text-decoration:none;color:#1f1e1c;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#5a544b;">Reserved</div>
+        <div style="font-size:28px;font-weight:600;margin-top:4px;color:#8a6a1f;">{{ tcv_stats.reserved }}</div>
+      </a>
+      <a href="/admin/catalog/product/?status__exact=sold" style="background:#f5f1e8;border:1px solid #dfd7c8;padding:14px;border-radius:4px;text-decoration:none;color:#1f1e1c;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#5a544b;">Sold</div>
+        <div style="font-size:28px;font-weight:600;margin-top:4px;color:#5a544b;">{{ tcv_stats.sold }}</div>
+      </a>
+      <a href="/admin/core/contactmessage/?is_read__exact=0" style="background:#1f1e1c;border:1px solid #1f1e1c;padding:14px;border-radius:4px;text-decoration:none;color:#faf8f3;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#d6c08c;">Unread messages</div>
+        <div id="tcv-unread-count" style="font-size:28px;font-weight:600;margin-top:4px;">{{ tcv_stats.unread_messages }}</div>
+      </a>
+    </div>
+  {% endif %}
+  {{ block.super }}
+{% endblock %}

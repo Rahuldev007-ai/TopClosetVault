@@ -1,11 +1,12 @@
 """
 Django settings for TopClosetVault project.
 
-Week 1 configuration:
+Configuration:
 - Environment variables loaded via python-dotenv from .env
 - SECRET_KEY required (raises ImproperlyConfigured if missing or blank)
 - DEBUG defaults to False
 - Custom user model: accounts.User
+- Live updates via Django Channels and Daphne (ASGI)
 """
 import os
 from pathlib import Path
@@ -13,7 +14,6 @@ from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 from dotenv import load_dotenv
 
-# Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 # Load environment variables from .env at project root.
@@ -40,12 +40,15 @@ ALLOWED_HOSTS = [host.strip() for host in _raw_allowed_hosts.split(",") if host.
 
 # Application definition.
 INSTALLED_APPS = [
+    # Daphne must be listed before django.contrib.staticfiles to serve WebSockets via runserver.
+    "daphne",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "channels",
     # Local TopClosetVault apps
     "core.apps.CoreConfig",
     "accounts.apps.AccountsConfig",
@@ -81,12 +84,21 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "core.context_processors.site_context",
             ],
         },
     },
 ]
 
 WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
+
+# Channel layer: in-memory for local single-process development.
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels.layers.InMemoryChannelLayer",
+    }
+}
 
 # Database: SQLite for local development.
 DATABASES = {

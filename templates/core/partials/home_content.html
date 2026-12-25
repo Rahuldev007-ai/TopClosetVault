@@ -1,0 +1,261 @@
+<!-- Home Page Banners -->
+<section class="tcv-hero" aria-labelledby="hero-heading">
+  <div class="container">
+    {% if banners %}
+      {% with banner=banners.0 %}
+        <div class="row align-items-center g-5">
+          <div class="col-12 col-lg-6 order-2 order-lg-1">
+            {% if banner.label %}
+              <p class="tcv-eyebrow mb-3">{{ banner.label }}</p>
+            {% endif %}
+            <h1 id="hero-heading" class="tcv-hero-title mb-4">{{ banner.title }}</h1>
+            {% if banner.subtitle %}
+              <p class="tcv-hero-subtitle mb-4">{{ banner.subtitle }}</p>
+            {% endif %}
+            <div class="d-flex flex-wrap gap-3 pt-2">
+              <a href="{{ banner.primary_button_url }}" class="btn tcv-btn-primary">{{ banner.primary_button_text }}</a>
+              {% if banner.secondary_button_text and banner.secondary_button_url %}
+                <a href="{{ banner.secondary_button_url }}" class="btn tcv-btn-outline">{{ banner.secondary_button_text }}</a>
+              {% endif %}
+            </div>
+          </div>
+
+          <div class="col-12 col-lg-6 order-1 order-lg-2">
+            {% if banner.image %}
+              <figure class="tcv-hero-media mb-0">
+                <img
+                  src="{{ banner.image.url }}"
+                  alt="{{ banner.title }}"
+                  class="img-fluid tcv-hero-img"
+                >
+              </figure>
+            {% else %}
+              <div class="tcv-empty-media">
+                <p class="mb-0">Add a banner photo in Admin to show it here.</p>
+              </div>
+            {% endif %}
+          </div>
+        </div>
+      {% endwith %}
+
+      {% if banners|length > 1 %}
+        <div class="row g-3 mt-4">
+          {% for extra_banner in banners|slice:"1:" %}
+            <div class="col-12 col-md-6">
+              <div class="tcv-secondary-banner">
+                {% if extra_banner.label %}
+                  <p class="tcv-eyebrow mb-1">{{ extra_banner.label }}</p>
+                {% endif %}
+                <h2 class="h3 mb-2">{{ extra_banner.title }}</h2>
+                {% if extra_banner.subtitle %}
+                  <p class="tcv-muted mb-3">{{ extra_banner.subtitle }}</p>
+                {% endif %}
+                <a href="{{ extra_banner.primary_button_url }}" class="tcv-text-link">{{ extra_banner.primary_button_text }}</a>
+              </div>
+            </div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% else %}
+      <div class="tcv-empty-box text-center">
+        <h1 id="hero-heading" class="tcv-section-title mb-3">{{ site_settings.site_name|default:"TopClosetVault" }}</h1>
+        <p class="tcv-section-lead mx-auto mb-4">No home banners are added yet. Add one in Django admin to display it here.</p>
+        <a href="{% url 'catalog:index' %}" class="btn tcv-btn-primary">View Products</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Categories -->
+<section class="tcv-section tcv-surface" aria-labelledby="categories-heading">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-5">
+      <div>
+        <p class="tcv-eyebrow mb-2">Shop by Group</p>
+        <h2 id="categories-heading" class="tcv-section-title mb-0">Categories</h2>
+      </div>
+      <a href="{% url 'catalog:index' %}" class="tcv-text-link">See all products</a>
+    </div>
+
+    {% if categories %}
+      <div class="row g-4">
+        {% for category in categories %}
+          <div class="col-12 col-sm-6 col-lg-3">
+            <article class="tcv-category-card h-100">
+              <a href="{% url 'catalog:index' %}?category={{ category.slug }}" class="tcv-category-link">
+                <div class="tcv-category-frame">
+                  {% if category.image %}
+                    <img
+                      src="{{ category.image.url }}"
+                      alt="{{ category.name }}"
+                      class="img-fluid tcv-category-img"
+                      loading="lazy"
+                    >
+                  {% else %}
+                    <div class="tcv-card-placeholder">
+                      <span>{{ category.name|slice:":1" }}</span>
+                    </div>
+                  {% endif %}
+                </div>
+                <div class="tcv-category-body">
+                  <h3 class="tcv-category-title mb-1">{{ category.name }}</h3>
+                  {% if category.description %}
+                    <p class="tcv-category-subtitle mb-0">{{ category.description }}</p>
+                  {% endif %}
+                </div>
+              </a>
+            </article>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="tcv-empty-box text-center">
+        <p class="mb-0">No categories are available right now. Check back soon.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Featured Products -->
+<section class="tcv-section" aria-labelledby="featured-heading">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-5">
+      <div>
+        <p class="tcv-eyebrow mb-2">Picked For You</p>
+        <h2 id="featured-heading" class="tcv-section-title mb-0">Featured Products</h2>
+      </div>
+      <a href="{% url 'catalog:index' %}" class="tcv-text-link">View all products</a>
+    </div>
+
+    {% if featured_products %}
+      <div class="row g-4">
+        {% for product in featured_products %}
+          <div class="col-12 col-sm-6 col-lg-3">
+            {% include "catalog/partials/product_card.html" with product=product %}
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="tcv-empty-box text-center">
+        <p class="mb-3">No featured products are listed yet.</p>
+        <a href="{% url 'catalog:index' %}" class="btn tcv-btn-outline">Browse All Products</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- How It Works -->
+<section id="how-it-works" class="tcv-section tcv-surface" aria-labelledby="steps-heading">
+  <div class="container">
+    <div class="row justify-content-center text-center mb-5">
+      <div class="col-12 col-lg-7">
+        <p class="tcv-eyebrow mb-2">Simple Steps</p>
+        <h2 id="steps-heading" class="tcv-section-title mb-3">How It Works</h2>
+        <p class="tcv-section-lead mb-0">Follow these easy steps to browse and ask about an item.</p>
+      </div>
+    </div>
+
+    {% if steps %}
+      <div class="row g-4">
+        {% for step in steps %}
+          <div class="col-12 col-md-4">
+            <div class="tcv-step-card h-100 bg-white">
+              <span class="tcv-step-number" aria-hidden="true">{{ step.step_number|stringformat:"02d" }}</span>
+              <h3 class="tcv-step-title mt-3 mb-2">{{ step.title }}</h3>
+              <p class="tcv-step-copy mb-0">{{ step.description }}</p>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="tcv-empty-box text-center">
+        <p class="mb-0">Steps will appear here once added in Admin.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<!-- Trust Points -->
+<section class="tcv-section" aria-labelledby="trust-heading">
+  <div class="container">
+    <div class="row align-items-center g-5">
+      <div class="col-12 col-lg-5">
+        <p class="tcv-eyebrow mb-2">Our Promise</p>
+        <h2 id="trust-heading" class="tcv-section-title mb-3">Why Shop Here</h2>
+        <p class="tcv-section-lead mb-4">We keep every listing clear, honest, and easy to understand.</p>
+        <a href="{% url 'core:contact' %}" class="btn tcv-btn-outline">Send Message</a>
+      </div>
+
+      <div class="col-12 col-lg-7">
+        {% if trust_points %}
+          <div class="tcv-pillar-list">
+            {% for point in trust_points %}
+              <div class="tcv-pillar-item">
+                <div class="tcv-pillar-dot" aria-hidden="true"></div>
+                <div>
+                  <h3 class="tcv-pillar-title mb-1">{{ point.title }}</h3>
+                  <p class="tcv-pillar-copy mb-0">{{ point.description }}</p>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="tcv-empty-box text-center">
+            <p class="mb-0">Trust points will appear here once added in Admin.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FAQs -->
+<section id="faqs" class="tcv-section tcv-surface" aria-labelledby="faq-heading">
+  <div class="container">
+    <div class="row justify-content-center mb-5">
+      <div class="col-12 col-lg-8 text-center">
+        <p class="tcv-eyebrow mb-2">Common Questions</p>
+        <h2 id="faq-heading" class="tcv-section-title mb-0">FAQs</h2>
+      </div>
+    </div>
+
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-8">
+        {% if faqs %}
+          <div class="accordion tcv-accordion" id="faqAccordion">
+            {% for faq in faqs %}
+              <div class="accordion-item tcv-accordion-item">
+                <h3 class="accordion-header" id="faq-head-{{ faq.pk }}">
+                  <button
+                    class="accordion-button tcv-accordion-button {% if not forloop.first %}collapsed{% endif %}"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#faq-body-{{ faq.pk }}"
+                    aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}"
+                    aria-controls="faq-body-{{ faq.pk }}"
+                  >
+                    {{ faq.question }}
+                  </button>
+                </h3>
+                <div
+                  id="faq-body-{{ faq.pk }}"
+                  class="accordion-collapse collapse {% if forloop.first %}show{% endif %}"
+                  aria-labelledby="faq-head-{{ faq.pk }}"
+                  data-bs-parent="#faqAccordion"
+                >
+                  <div class="accordion-body tcv-accordion-body">
+                    {{ faq.answer }}
+                  </div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="tcv-empty-box text-center">
+            <p class="mb-0">No FAQs added yet.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
