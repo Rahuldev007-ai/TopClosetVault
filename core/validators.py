@@ -13,6 +13,7 @@ MAX_IMAGE_SIZE_MB = 5
 MAX_IMAGE_SIZE_BYTES = MAX_IMAGE_SIZE_MB * 1024 * 1024
 
 INDIAN_PHONE_REGEX = re.compile(r"^(?:\+91[\s-]?)?[6-9]\d{9}$")
+INDIAN_PINCODE_REGEX = re.compile(r"^[1-9]\d{5}$")
 
 
 def validate_image_upload(value) -> None:
@@ -72,4 +73,16 @@ def validate_indian_phone_number(value: str) -> None:
         raise ValidationError(
             _("Enter a valid 10-digit Indian mobile number (starting with 6–9), optionally prefixed with +91."),
             code="invalid_indian_phone",
+        )
+
+
+def validate_indian_pincode(value: str) -> None:
+    """Validate a 6-digit Indian PIN code."""
+    if not value:
+        return
+    cleaned = value.strip()
+    if not INDIAN_PINCODE_REGEX.match(cleaned):
+        raise ValidationError(
+            _("Enter a valid 6-digit Indian PIN code (for example, 400001)."),
+            code="invalid_indian_pincode",
         )

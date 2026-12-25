@@ -67,6 +67,10 @@
       updated = (await refreshElement(`/catalog/partials/detail/${productSlug}/`, "tcv-product-live")) || updated;
     }
 
+    if (pageType === "wishlist" && (scope === "product" || scope === "catalog")) {
+      updated = (await refreshElement("/accounts/wishlist/partials/items/", "tcv-wishlist-live")) || updated;
+    }
+
     if (updated) {
       showNotice("Page updated live.");
     }

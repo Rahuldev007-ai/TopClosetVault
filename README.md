@@ -59,3 +59,11 @@ daphne -b 127.0.0.1 -p 8000 config.asgi:application
 python manage.py check
 python manage.py test
 ```
+
+## User Accounts
+
+- **Sign Up & Log In**: Users sign up with name, email, optional 10-digit Indian mobile number, and password. Login uses email and password with repeat-attempt protection.
+- **Passwords**: Change password while logged in, or use Forgot Password (reset emails print in the terminal during local development).
+- **Profile & Addresses**: Edit profile details, add/edit/delete addresses with 6-digit Indian PIN code checks, and choose one default address.
+- **Wishlist**: Save and remove products. When an admin changes a product to Reserved or Sold, open wishlist pages update live without refreshing.
+- **Admin**: Manage users (with Block / Unblock actions), addresses, and wishlists from `/admin/`.

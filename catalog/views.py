@@ -126,7 +126,7 @@ def product_list_partial(request: HttpRequest) -> HttpResponse:
     return render(request, "catalog/partials/product_grid.html", _build_catalog_context(request))
 
 
-def _build_detail_context(slug: str) -> dict:
+def _build_detail_context(slug: str, user=None) -> dict:
     product = get_object_or_404(
         Product.objects.public().select_related("category", "brand").prefetch_related("images"),
         slug=slug,
@@ -139,22 +139,28 @@ def _build_detail_context(slug: str) -> dict:
         .select_related("category", "brand")
         .prefetch_related("images")[:4]
     )
+    in_wishlist = False
+    if user and user.is_authenticated:
+        from accounts.models import WishlistItem
+
+        in_wishlist = WishlistItem.objects.filter(user=user, product=product).exists()
     return {
         "product": product,
         "images": images,
         "similar_products": similar_products,
+        "in_wishlist": in_wishlist,
     }
 
 
 def product_detail(request: HttpRequest, slug: str) -> HttpResponse:
     """Render a single product page. Draft products always return 404."""
-    return render(request, "catalog/product_detail.html", _build_detail_context(slug))
+    return render(request, "catalog/product_detail.html", _build_detail_context(slug, request.user))
 
 
 def product_detail_partial(request: HttpRequest, slug: str) -> HttpResponse:
     """Return product detail body partial for live WebSocket refresh."""
     try:
-        context = _build_detail_context(slug)
+        context = _build_detail_context(slug, request.user)
     except Http404:
         return render(request, "catalog/partials/product_unavailable.html", status=404)
     return render(request, "catalog/partials/product_detail_body.html", context)

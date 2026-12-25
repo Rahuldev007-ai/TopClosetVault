@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}My Addresses — {{ site_settings.site_name|default:"TopClosetVault" }}{% endblock %}
+{% block content %}
+<section class="tcv-section">
+  <div class="container">
+    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-end gap-3 mb-4">
+      <div>
+        <a href="{% url 'accounts:index' %}" class="tcv-text-link mb-2">&larr; Back to My Account</a>
+        <h1 class="tcv-section-title mb-0">My Addresses</h1>
+      </div>
+      <a href="{% url 'accounts:address_add' %}" class="btn tcv-btn-primary">Add Address</a>
+    </div>
+
+    {% if addresses %}
+      <div class="row g-4">
+        {% for addr in addresses %}
+          <div class="col-12 col-md-6">
+            <div class="tcv-form-card h-100 d-flex flex-column">
+              <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                <h2 class="h4 mb-0">{{ addr.label }}</h2>
+                {% if addr.is_default %}
+                  <span class="tcv-meta-chip">Default</span>
+                {% endif %}
+              </div>
+              <p class="mb-1"><strong>{{ addr.full_name }}</strong></p>
+              <p class="mb-1">{{ addr.street }}</p>
+              <p class="mb-1">{{ addr.city }}, {{ addr.state }} — {{ addr.pincode }}</p>
+              <p class="tcv-muted small mb-4">Mobile: {{ addr.phone }}</p>
+
+              <div class="d-flex flex-wrap gap-2 mt-auto">
+                <a href="{% url 'accounts:address_edit' pk=addr.pk %}" class="btn btn-sm tcv-btn-outline">Edit</a>
+                {% if not addr.is_default %}
+                  <form method="post" action="{% url 'accounts:address_default' pk=addr.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm tcv-btn-primary">Set Default</button>
+                  </form>
+                {% endif %}
+                <form method="post" action="{% url 'accounts:address_delete' pk=addr.pk %}">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="tcv-empty-box text-center">
+        <p class="mb-3">You have not saved any address yet.</p>
+        <a href="{% url 'accounts:address_add' %}" class="btn tcv-btn-primary">Add Your First Address</a>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}

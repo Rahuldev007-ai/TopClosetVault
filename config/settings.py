@@ -111,6 +111,22 @@ DATABASES = {
 # Custom User model (set BEFORE the first migration).
 AUTH_USER_MODEL = "accounts.User"
 
+# Allow sign in with email (case-insensitive) or username (for admin compatibility).
+AUTHENTICATION_BACKENDS = [
+    "accounts.backends.EmailOrUsernameBackend",
+    "django.contrib.auth.backends.ModelBackend",
+]
+
+LOGIN_URL = "accounts:login"
+LOGIN_REDIRECT_URL = "accounts:index"
+LOGOUT_REDIRECT_URL = "core:home"
+
+# Print password reset emails in the terminal during local development.
+EMAIL_BACKEND = os.getenv(
+    "EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"
+)
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "TopClosetVault <no-reply@topclosetvault.local>")
+
 # Password validation (Django defaults kept enabled).
 AUTH_PASSWORD_VALIDATORS = [
     {

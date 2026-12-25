@@ -893,3 +893,18 @@ button:focus-visible,
   font-size: 0.82rem;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
 }
+
+/* Show/Hide Password Toggle */
+.tcv-password-toggle {
+  border-color: var(--tcv-border);
+  color: var(--tcv-charcoal);
+  background-color: var(--tcv-surface);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.tcv-password-toggle:hover {
+  background-color: var(--tcv-charcoal);
+  border-color: var(--tcv-charcoal);
+  color: var(--tcv-ivory);
+}

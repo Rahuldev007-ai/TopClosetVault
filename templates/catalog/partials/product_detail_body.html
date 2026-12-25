@@ -54,8 +54,24 @@
     </div>
 
     <div class="d-flex flex-wrap gap-3">
-      <a href="{% url 'core:contact' %}" class="btn tcv-btn-primary">Ask About This Item</a>
-      <a href="{% url 'catalog:index' %}?category={{ product.category.slug }}" class="btn tcv-btn-outline">More {{ product.category.name }}</a>
+      {% if request.user.is_authenticated %}
+        {% if in_wishlist %}
+          <form method="post" action="{% url 'accounts:wishlist_remove' product_id=product.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ product.get_absolute_url }}">
+            <button type="submit" class="btn tcv-btn-outline">Remove from Wishlist</button>
+          </form>
+        {% else %}
+          <form method="post" action="{% url 'accounts:wishlist_add' product_id=product.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ product.get_absolute_url }}">
+            <button type="submit" class="btn tcv-btn-primary">Save to Wishlist</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <a href="{% url 'accounts:login' %}?next={{ product.get_absolute_url }}" class="btn tcv-btn-primary">Log In to Save</a>
+      {% endif %}
+      <a href="{% url 'core:contact' %}" class="btn tcv-btn-outline">Ask About This Item</a>
     </div>
   </div>
 </div>
