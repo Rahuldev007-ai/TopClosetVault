@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}FAQs — {{ site_settings.site_name|default:"TopClosetVault" }}{% endblock %}
+{% block content %}
+<section class="tcv-section">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-8">
+        <p class="tcv-eyebrow mb-2">Help</p>
+        <h1 class="tcv-section-title mb-4">Frequently Asked Questions</h1>
+
+        {% if faqs %}
+          <div class="accordion tcv-accordion" id="faqPageAccordion">
+            {% for faq in faqs %}
+              <div class="accordion-item tcv-accordion-item">
+                <h2 class="accordion-header" id="faqp-head-{{ faq.pk }}">
+                  <button class="accordion-button tcv-accordion-button {% if not forloop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#faqp-body-{{ faq.pk }}" aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}">
+                    {{ faq.question }}
+                  </button>
+                </h2>
+                <div id="faqp-body-{{ faq.pk }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#faqPageAccordion">
+                  <div class="accordion-body tcv-accordion-body">{{ faq.answer }}</div>
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="tcv-empty-box text-center">
+            <p class="mb-0">No FAQs added yet. Check back soon or contact us.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

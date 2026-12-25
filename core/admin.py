@@ -104,3 +104,48 @@ class ContactMessageAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+
+from .models import ChatConversation, ChatMessage  # noqa: E402
+from .realtime import broadcast_chat_message  # noqa: E402
+
+
+class ChatMessageInline(admin.TabularInline):
+    model = ChatMessage
+    extra = 1
+    fields = ("text", "is_staff_reply", "is_read", "created_at")
+    readonly_fields = ("created_at",)
+
+
+@admin.register(ChatConversation)
+class ChatConversationAdmin(admin.ModelAdmin):
+    list_display = ("subject", "user", "status", "unread_for_staff_count", "updated_at")
+    list_filter = ("status", "updated_at")
+    search_fields = ("subject", "user__email", "messages__text")
+    inlines = [ChatMessageInline]
+
+    @admin.display(description="Unread")
+    def unread_for_staff_count(self, obj):
+        return obj.unread_for_staff
+
+    def save_formset(self, request, form, formset, change):
+        instances = formset.save(commit=False)
+        for obj in instances:
+            if isinstance(obj, ChatMessage) and not obj.pk:
+                obj.sender = request.user
+                obj.is_staff_reply = True
+                obj.save()
+                broadcast_chat_message(
+                    obj.conversation_id,
+                    {
+                        "event": "chat_message",
+                        "id": obj.pk,
+                        "sender": "Staff",
+                        "is_staff_reply": True,
+                        "text": obj.text,
+                        "created_at": obj.created_at.strftime("%d %b, %I:%M %p"),
+                    },
+                )
+            else:
+                obj.save()
+        formset.save_m2m()

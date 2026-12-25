@@ -3,6 +3,7 @@ from django.urls import path
 
 from .consumers import (
     AdminNotificationsConsumer,
+    ChatConsumer,
     SiteUpdatesConsumer,
     UserConsignmentsConsumer,
     UserOrdersConsumer,
@@ -13,4 +14,5 @@ websocket_urlpatterns = [
     path("ws/admin-notifications/", AdminNotificationsConsumer.as_asgi()),
     path("ws/my-orders/", UserOrdersConsumer.as_asgi()),
     path("ws/my-consignments/", UserConsignmentsConsumer.as_asgi()),
+    path("ws/chat/<int:conversation_id>/", ChatConsumer.as_asgi()),
 ]

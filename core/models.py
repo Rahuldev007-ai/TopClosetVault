@@ -282,3 +282,72 @@ class ContactMessage(models.Model):
 
     def __str__(self) -> str:
         return f"{self.subject} — {self.name}"
+
+
+class ChatConversation(models.Model):
+    """Support chat thread between one logged-in user and admin staff."""
+
+    class Status(models.TextChoices):
+        OPEN = "open", "Open"
+        CLOSED = "closed", "Closed"
+
+    user = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.CASCADE,
+        related_name="chat_conversations",
+    )
+    subject = models.CharField("Topic", max_length=160, default="General help")
+    status = models.CharField(
+        "Status",
+        max_length=10,
+        choices=Status.choices,
+        default=Status.OPEN,
+        db_index=True,
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-updated_at",)
+        verbose_name = "Chat conversation"
+        verbose_name_plural = "Chat conversations"
+
+    @property
+    def unread_for_user(self) -> int:
+        return self.messages.filter(is_staff_reply=True, is_read=False).count()
+
+    @property
+    def unread_for_staff(self) -> int:
+        return self.messages.filter(is_staff_reply=False, is_read=False).count()
+
+    def __str__(self) -> str:
+        return f"{self.subject} — {self.user.email} ({self.get_status_display()})"
+
+
+class ChatMessage(models.Model):
+    """Single message inside a ChatConversation (saved in DB so it survives refresh)."""
+
+    conversation = models.ForeignKey(
+        ChatConversation,
+        on_delete=models.CASCADE,
+        related_name="messages",
+    )
+    sender = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    text = models.TextField("Message")
+    is_staff_reply = models.BooleanField(default=False)
+    is_read = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("created_at", "id")
+        verbose_name = "Chat message"
+        verbose_name_plural = "Chat messages"
+
+    def __str__(self) -> str:
+        role = "Staff" if self.is_staff_reply else "User"
+        return f"[{role}] {self.text[:40]}"

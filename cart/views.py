@@ -42,17 +42,36 @@ def cart_partial(request: HttpRequest) -> HttpResponse:
 
 @require_POST
 def cart_add(request: HttpRequest, product_id: int) -> HttpResponse:
+    from django.http import JsonResponse
+
+    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
     product = get_object_or_404(Product.objects.public(), pk=product_id)
     if product.status != Product.Status.AVAILABLE:
-        messages.error(request, f"Sorry, '{product.name}' is not available right now.")
+        msg = f"Sorry, '{product.name}' is not available right now."
+        if is_ajax:
+            return JsonResponse({"ok": False, "message": msg}, status=400)
+        messages.error(request, msg)
         return redirect(product.get_absolute_url())
 
     cart = get_or_create_cart(request)
     _, created = CartItem.objects.get_or_create(cart=cart, product=product)
+    msg = (
+        f"Added '{product.name}' to your cart."
+        if created
+        else f"'{product.name}' is already in your cart (quantity is always 1)."
+    )
+    if is_ajax:
+        count = cart.items.filter(product__status=Product.Status.AVAILABLE).count()
+        total = sum(
+            (i.product.price for i in cart.items.select_related("product") if i.product.status == Product.Status.AVAILABLE),
+            Decimal("0.00"),
+        )
+        return JsonResponse({"ok": True, "message": msg, "cart_count": count, "total": float(total)})
+
     if created:
-        messages.success(request, f"Added '{product.name}' to your cart.")
+        messages.success(request, msg)
     else:
-        messages.info(request, f"'{product.name}' is already in your cart (quantity is always 1).")
+        messages.info(request, msg)
 
     next_url = request.POST.get("next") or ""
     if next_url and url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
@@ -62,8 +81,18 @@ def cart_add(request: HttpRequest, product_id: int) -> HttpResponse:
 
 @require_POST
 def cart_remove(request: HttpRequest, product_id: int) -> HttpResponse:
+    from django.http import JsonResponse
+
+    is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
     cart = get_or_create_cart(request)
     CartItem.objects.filter(cart=cart, product_id=product_id).delete()
+    if is_ajax:
+        count = cart.items.filter(product__status=Product.Status.AVAILABLE).count()
+        total = sum(
+            (i.product.price for i in cart.items.select_related("product") if i.product.status == Product.Status.AVAILABLE),
+            Decimal("0.00"),
+        )
+        return JsonResponse({"ok": True, "message": "Removed item from your cart.", "cart_count": count, "total": float(total)})
     messages.success(request, "Removed item from your cart.")
     return redirect("cart:index")
 

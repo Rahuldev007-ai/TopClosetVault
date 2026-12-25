@@ -120,8 +120,35 @@ document.addEventListener("DOMContentLoaded", () => {
       input.classList.remove("is-invalid");
     };
 
+    const validateSingleField = (input) => {
+      if (input.type === "hidden" || input.type === "submit") return true;
+      clearFieldError(input);
+      const val = (input.value || "").trim();
+      let msg = "";
+
+      if (input.hasAttribute("required") && !val) {
+        msg = "This field is required.";
+      } else if (input.type === "email" && val && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+        msg = "Enter a valid email address, like name@example.com.";
+      } else if (input.name === "phone" && val && !/^(\+91[\s-]?)?[6-9]\d{9}$/.test(val)) {
+        msg = "Enter a valid 10-digit Indian mobile number.";
+      } else if (input.name === "pincode" && val && !/^[1-9]\d{5}$/.test(val)) {
+        msg = "Enter a valid 6-digit Indian PIN code.";
+      } else if (input.hasAttribute("minlength") && val.length < parseInt(input.getAttribute("minlength"), 10)) {
+        msg = `Please enter at least ${input.getAttribute("minlength")} characters.`;
+      }
+
+      if (msg) {
+        input.classList.add("is-invalid");
+        getErrorEl(input).textContent = msg;
+        return false;
+      }
+      return true;
+    };
+
     form.querySelectorAll("input, textarea, select").forEach((input) => {
       input.addEventListener("input", () => clearFieldError(input));
+      input.addEventListener("blur", () => validateSingleField(input));
     });
 
     form.addEventListener("submit", (event) => {
@@ -132,26 +159,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
       let hasError = false;
       form.querySelectorAll("input, textarea, select").forEach((input) => {
-        if (input.type === "hidden" || input.type === "submit") return;
-        clearFieldError(input);
-        const val = (input.value || "").trim();
-        let msg = "";
-
-        if (input.hasAttribute("required") && !val) {
-          msg = "This field is required.";
-        } else if (input.type === "email" && val && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
-          msg = "Enter a valid email address, like name@example.com.";
-        } else if (input.name === "phone" && val && !/^(\+91[\s-]?)?[6-9]\d{9}$/.test(val)) {
-          msg = "Enter a valid 10-digit Indian mobile number.";
-        } else if (input.hasAttribute("minlength") && val.length < parseInt(input.getAttribute("minlength"), 10)) {
-          msg = `Please enter at least ${input.getAttribute("minlength")} characters.`;
-        }
-
-        if (msg) {
-          hasError = true;
-          input.classList.add("is-invalid");
-          getErrorEl(input).textContent = msg;
-        }
+        if (!validateSingleField(input)) hasError = true;
       });
 
       // Confirm password match check (Sign Up / Reset Password / Change Password).
@@ -178,4 +186,39 @@ document.addEventListener("DOMContentLoaded", () => {
       }
     });
   });
+});
+
+
+// AJAX add/remove cart without page refresh.
+document.addEventListener("submit", async (event) => {
+  const form = event.target;
+  if (!(form instanceof HTMLFormElement)) return;
+  const action = form.getAttribute("action") || "";
+  if (!action.includes("/cart/add/") && !action.includes("/cart/remove/")) return;
+
+  event.preventDefault();
+  try {
+    const resp = await fetch(action, {
+      method: "POST",
+      body: new FormData(form),
+      headers: { "X-Requested-With": "XMLHttpRequest" },
+    });
+    const data = await resp.json();
+    if (data.message && typeof window.tcvToast === "function") {
+      window.tcvToast(data.message, data.ok ? "success" : "error");
+    }
+    if (data.ok) {
+      document.querySelectorAll('a[href="/cart/"]').forEach((link) => {
+        link.textContent = `Cart (${data.cart_count})`;
+      });
+      const cartBody = document.getElementById("tcv-cart-live");
+      if (cartBody) {
+        if (typeof window.tcvRenderSkeleton === "function") window.tcvRenderSkeleton(cartBody, 2);
+        const htmlResp = await fetch("/cart/partials/body/", { cache: "no-store" });
+        if (htmlResp.ok) cartBody.innerHTML = await htmlResp.text();
+      }
+    }
+  } catch (_) {
+    form.submit();
+  }
 });

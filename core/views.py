@@ -162,3 +162,231 @@ def custom_404(request: HttpRequest, exception) -> HttpResponse:
 def custom_500(request: HttpRequest) -> HttpResponse:
     """Render the custom 500 Server Error page."""
     return render(request, "500.html", status=500)
+
+
+def about_page(request: HttpRequest) -> HttpResponse:
+    return render(request, "core/about.html")
+
+
+def faq_page(request: HttpRequest) -> HttpResponse:
+    faqs = list(FAQ.objects.filter(is_active=True).order_by("sort_order", "id"))
+    return render(request, "core/faq.html", {"faqs": faqs})
+
+
+def privacy_policy(request: HttpRequest) -> HttpResponse:
+    return render(
+        request,
+        "core/policy.html",
+        {
+            "title": "Privacy Policy",
+            "sections": [
+                ("What We Collect", "We collect your name, email, optional mobile number, saved addresses, and messages you send us."),
+                ("How We Use It", "We use this information only to manage your account, orders, consignments, and support replies."),
+                ("Private Files", "Purchase bills and chat messages are private and visible only to you and authorized staff."),
+            ],
+        },
+    )
+
+
+def terms_page(request: HttpRequest) -> HttpResponse:
+    return render(
+        request,
+        "core/policy.html",
+        {
+            "title": "Terms & Conditions",
+            "sections": [
+                ("Pre-Owned Items", "Every item is a single pre-owned piece, so quantity is always 1."),
+                ("Pricing & Payments", "All prices and shipping charges are calculated on the server. Online payments currently run in Razorpay Test Mode."),
+                ("Consignment Checks", "All authenticity checks and valuation offers are completed manually by staff."),
+            ],
+        },
+    )
+
+
+def return_policy(request: HttpRequest) -> HttpResponse:
+    return render(
+        request,
+        "core/policy.html",
+        {
+            "title": "Return Policy",
+            "sections": [
+                ("Cancelling an Order", "You can cancel an order anytime before it is shipped."),
+                ("Refunds", "Paid online orders that qualify for a refund are refunded once through Razorpay Test Mode."),
+                ("Seller Returns", "Rejected or withdrawn consignment items are returned to the seller with tracked shipping details."),
+            ],
+        },
+    )
+
+
+from django.contrib.auth import get_user_model  # noqa: E402
+from django.contrib.auth.decorators import login_required  # noqa: E402
+from django.db.models import Count, Sum  # noqa: E402
+from django.db.models.functions import TruncDate  # noqa: E402
+from django.http import JsonResponse  # noqa: E402
+from django.shortcuts import get_object_or_404  # noqa: E402
+from django.utils import timezone  # noqa: E402
+from datetime import timedelta  # noqa: E402
+
+from .models import ChatConversation, ChatMessage  # noqa: E402
+from .realtime import broadcast_chat_message  # noqa: E402
+
+
+@login_required
+def chat_list(request: HttpRequest) -> HttpResponse:
+    conversations = list(
+        ChatConversation.objects.filter(user=request.user).prefetch_related("messages")
+    )
+    return render(request, "core/chat_list.html", {"conversations": conversations})
+
+
+@login_required
+def chat_create(request: HttpRequest) -> HttpResponse:
+    if request.method == "POST":
+        subject = (request.POST.get("subject") or "").strip() or "General help"
+        text = (request.POST.get("message") or "").strip()
+        if len(text) < 2:
+            messages.error(request, "Please type a short message to start your chat.")
+            return redirect("core:chat_list")
+        conv = ChatConversation.objects.create(user=request.user, subject=subject[:160])
+        ChatMessage.objects.create(
+            conversation=conv,
+            sender=request.user,
+            text=text[:2000],
+            is_staff_reply=False,
+        )
+        messages.success(request, "Chat started! Our team will reply here.")
+        return redirect("core:chat_detail", pk=conv.pk)
+    return redirect("core:chat_list")
+
+
+@login_required
+def chat_detail(request: HttpRequest, pk: int) -> HttpResponse:
+    conv = get_object_or_404(ChatConversation, pk=pk)
+    if conv.user_id != request.user.id and not request.user.is_staff:
+        return HttpResponse("Not allowed.", status=403)
+
+    if request.method == "POST" and conv.status == ChatConversation.Status.OPEN:
+        text = (request.POST.get("message") or "").strip()
+        if text:
+            msg = ChatMessage.objects.create(
+                conversation=conv,
+                sender=request.user,
+                text=text[:2000],
+                is_staff_reply=request.user.is_staff,
+            )
+            conv.save(update_fields=["updated_at"])
+            broadcast_chat_message(
+                conv.pk,
+                {
+                    "event": "chat_message",
+                    "id": msg.pk,
+                    "sender": "Staff" if msg.is_staff_reply else request.user.display_name,
+                    "is_staff_reply": msg.is_staff_reply,
+                    "text": msg.text,
+                    "created_at": msg.created_at.strftime("%d %b, %I:%M %p"),
+                },
+            )
+        return redirect("core:chat_detail", pk=conv.pk)
+
+    # Mark incoming messages as read.
+    if request.user.is_staff:
+        conv.messages.filter(is_staff_reply=False, is_read=False).update(is_read=True)
+    else:
+        conv.messages.filter(is_staff_reply=True, is_read=False).update(is_read=True)
+
+    return render(
+        request,
+        "core/chat_detail.html",
+        {"conversation": conv, "chat_messages": list(conv.messages.all())},
+    )
+
+
+def admin_dashboard_stats(request: HttpRequest) -> HttpResponse:
+    """Staff-only JSON endpoint powering live Chart.js admin dashboard graphs."""
+    if not request.user.is_authenticated or not request.user.is_staff:
+        return JsonResponse({"error": "Staff access only."}, status=403)
+
+    from orders.models import Order
+
+    try:
+        days = int(request.GET.get("days", 30))
+    except (TypeError, ValueError):
+        days = 30
+    days = max(1, min(days, 365))
+    since = timezone.now() - timedelta(days=days)
+
+    UserModel = get_user_model()
+    paid_orders = Order.objects.filter(
+        payment_status=Order.PaymentStatus.PAID,
+        created_at__gte=since,
+    ).exclude(status=Order.Status.CANCELLED)
+
+    revenue = float(paid_orders.aggregate(total=Sum("total_amount"))["total"] or 0)
+
+    sales_by_day = list(
+        paid_orders.annotate(day=TruncDate("created_at"))
+        .values("day")
+        .annotate(total=Sum("total_amount"))
+        .order_by("day")
+    )
+    orders_by_status = list(
+        Order.objects.filter(created_at__gte=since)
+        .values("status")
+        .annotate(count=Count("id"))
+        .order_by("status")
+    )
+    products_by_category = list(
+        Product.objects.values("category__name")
+        .annotate(count=Count("id"))
+        .order_by("-count")
+    )
+    payment_methods = list(
+        Order.objects.filter(created_at__gte=since)
+        .values("payment_method")
+        .annotate(count=Count("id"))
+        .order_by("payment_method")
+    )
+    new_users = list(
+        UserModel.objects.filter(date_joined__gte=since)
+        .annotate(day=TruncDate("date_joined"))
+        .values("day")
+        .annotate(count=Count("id"))
+        .order_by("day")
+    )
+
+    from .models import ContactMessage
+
+    unread_contact = ContactMessage.objects.filter(is_read=False).count()
+    unread_chat = ChatMessage.objects.filter(is_staff_reply=False, is_read=False).count()
+
+    return JsonResponse(
+        {
+            "cards": {
+                "users": UserModel.objects.count(),
+                "products": Product.objects.count(),
+                "orders": Order.objects.count(),
+                "revenue": round(revenue, 2),
+                "unread_messages": unread_contact + unread_chat,
+            },
+            "sales_by_day": {
+                "labels": [str(r["day"]) for r in sales_by_day],
+                "values": [float(r["total"] or 0) for r in sales_by_day],
+            },
+            "orders_by_status": {
+                "labels": [r["status"].title() for r in orders_by_status],
+                "values": [r["count"] for r in orders_by_status],
+            },
+            "products_by_category": {
+                "labels": [r["category__name"] or "Uncategorized" for r in products_by_category],
+                "values": [r["count"] for r in products_by_category],
+            },
+            "payment_methods": {
+                "labels": [r["payment_method"].upper() for r in payment_methods],
+                "values": [r["count"] for r in payment_methods],
+            },
+            "new_users": {
+                "labels": [str(r["day"]) for r in new_users],
+                "values": [r["count"] for r in new_users],
+            },
+        }
+    )

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{{ conversation.subject }} — Live Chat{% endblock %}
+{% block content %}
+<section class="tcv-section">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-8">
+        <a href="{% url 'core:chat_list' %}" class="tcv-text-link mb-2">&larr; Back to Live Chat</a>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <h1 class="tcv-section-title h2 mb-0">{{ conversation.subject }}</h1>
+          <span class="tcv-meta-chip">{{ conversation.get_status_display }}</span>
+        </div>
+
+        <div class="tcv-form-card mb-3" id="chatMessages" style="max-height:420px;overflow-y:auto;">
+          {% for msg in chat_messages %}
+            <div class="mb-3 d-flex {% if msg.is_staff_reply %}justify-content-start{% else %}justify-content-end{% endif %}">
+              <div class="p-3 rounded" style="max-width:80%;background:{% if msg.is_staff_reply %}#f2ede3;color:#1f1e1c;{% else %}#1f1e1c;color:#faf8f3;{% endif %}">
+                <div class="small fw-semibold mb-1">{% if msg.is_staff_reply %}Support Team{% else %}You{% endif %}</div>
+                <div>{{ msg.text }}</div>
+                <div class="small opacity-75 mt-1">{{ msg.created_at|date:"d M, h:i A" }}</div>
+              </div>
+            </div>
+          {% empty %}
+            <p class="tcv-muted mb-0" id="chatEmpty">No messages yet. Say hello below.</p>
+          {% endfor %}
+        </div>
+
+        {% if conversation.status == "open" %}
+          <form method="post" id="chatForm" class="d-flex gap-2">
+            {% csrf_token %}
+            <input type="text" name="message" id="chatInput" class="form-control tcv-input" placeholder="Type your message..." required maxlength="2000">
+            <button type="submit" class="btn tcv-btn-primary">Send</button>
+          </form>
+        {% else %}
+          <div class="alert alert-secondary tcv-alert mb-0">This chat is closed. Start a new chat if you need more help.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.addEventListener("DOMContentLoaded", () => {
+    const box = document.getElementById("chatMessages");
+    const form = document.getElementById("chatForm");
+    const input = document.getElementById("chatInput");
+    if (!box) return;
+    box.scrollTop = box.scrollHeight;
+
+    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
+    const wsUrl = `${protocol}://${window.location.host}/ws/chat/{{ conversation.pk }}/`;
+    let socket = null;
+    let retry = 1000;
+
+    function appendMessage(data) {
+      const empty = document.getElementById("chatEmpty");
+      if (empty) empty.remove();
+      const row = document.createElement("div");
+      row.className = `mb-3 d-flex ${data.is_staff_reply ? "justify-content-start" : "justify-content-end"}`;
+      const bubble = document.createElement("div");
+      bubble.className = "p-3 rounded";
+      bubble.style.cssText = data.is_staff_reply
+        ? "max-width:80%;background:#f2ede3;color:#1f1e1c;"
+        : "max-width:80%;background:#1f1e1c;color:#faf8f3;";
+      const who = document.createElement("div");
+      who.className = "small fw-semibold mb-1";
+      who.textContent = data.is_staff_reply ? "Support Team" : "You";
+      const body = document.createElement("div");
+      body.textContent = data.text;
+      const time = document.createElement("div");
+      time.className = "small opacity-75 mt-1";
+      time.textContent = data.created_at || "";
+      bubble.append(who, body, time);
+      row.appendChild(bubble);
+      box.appendChild(row);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function connect() {
+      socket = new WebSocket(wsUrl);
+      socket.onopen = () => { retry = 1000; };
+      socket.onmessage = (e) => {
+        try {
+          const data = JSON.parse(e.data);
+          if (data.event === "chat_message") appendMessage(data);
+        } catch (_) {}
+      };
+      socket.onclose = () => {
+        window.setTimeout(connect, retry);
+        retry = Math.min(retry * 2, 15000);
+      };
+    }
+    connect();
+
+    if (form && input) {
+      form.addEventListener("submit", (event) => {
+        const text = input.value.trim();
+        if (!text) {
+          event.preventDefault();
+          return;
+        }
+        if (socket && socket.readyState === WebSocket.OPEN) {
+          event.preventDefault();
+          socket.send(JSON.stringify({ message: text }));
+          input.value = "";
+        }
+      });
+    }
+  });
+</script>
+{% endblock %}

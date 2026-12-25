@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Live Chat — {{ site_settings.site_name|default:"TopClosetVault" }}{% endblock %}
+{% block content %}
+<section class="tcv-section">
+  <div class="container">
+    <div class="row g-4">
+      <div class="col-12 col-lg-5">
+        <p class="tcv-eyebrow mb-2">Support</p>
+        <h1 class="tcv-section-title mb-2">Live Chat</h1>
+        <p class="tcv-muted mb-4">Start a new chat with our team. All messages are saved.</p>
+
+        <form method="post" action="{% url 'core:chat_create' %}" class="tcv-form-card" data-guard-submit>
+          {% csrf_token %}
+          <div class="mb-3">
+            <label for="chat_subject" class="form-label tcv-label">Topic *</label>
+            <input id="chat_subject" name="subject" class="form-control tcv-input" placeholder="Example: Order help" required maxlength="160">
+          </div>
+          <div class="mb-3">
+            <label for="chat_message" class="form-label tcv-label">Message *</label>
+            <textarea id="chat_message" name="message" class="form-control tcv-input" rows="3" placeholder="How can we help?" required minlength="2"></textarea>
+          </div>
+          <button type="submit" class="btn tcv-btn-primary w-100" data-loading-text="Starting chat...">Start Chat</button>
+        </form>
+      </div>
+
+      <div class="col-12 col-lg-7">
+        <h2 class="h4 mb-3">Your Conversations</h2>
+        {% if conversations %}
+          <div class="d-flex flex-column gap-3">
+            {% for conv in conversations %}
+              <a href="{% url 'core:chat_detail' pk=conv.pk %}" class="tcv-form-card text-decoration-none text-dark d-flex justify-content-between align-items-center gap-3">
+                <div>
+                  <div class="d-flex align-items-center gap-2 mb-1">
+                    <strong>{{ conv.subject }}</strong>
+                    <span class="tcv-meta-chip">{{ conv.get_status_display }}</span>
+                  </div>
+                  <div class="small tcv-muted">Updated {{ conv.updated_at|date:"d M Y, h:i A" }}</div>
+                </div>
+                {% if conv.unread_for_user %}
+                  <span class="badge bg-dark">{{ conv.unread_for_user }} new</span>
+                {% endif %}
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="tcv-empty-box text-center">
+            <p class="mb-0">No chats yet. Start your first chat on the left.</p>
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

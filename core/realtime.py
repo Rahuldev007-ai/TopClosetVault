@@ -126,3 +126,35 @@ def broadcast_user_consignment_update(user_id: int, item_id: int, status: str) -
             },
         },
     )
+
+
+def chat_group(conversation_id: int) -> str:
+    return f"support_chat_{conversation_id}"
+
+
+def broadcast_chat_message(conversation_id: int, payload: dict) -> None:
+    """Deliver a chat message only to participants in that conversation room."""
+    channel_layer = get_channel_layer()
+    if channel_layer is None:
+        return
+    async_to_sync(channel_layer.group_send)(
+        chat_group(conversation_id),
+        {
+            "type": "chat.message",
+            "payload": payload,
+        },
+    )
+
+
+def broadcast_admin_dashboard_refresh() -> None:
+    """Tell open admin dashboards to re-fetch live stats and charts."""
+    channel_layer = get_channel_layer()
+    if channel_layer is None:
+        return
+    async_to_sync(channel_layer.group_send)(
+        ADMIN_GROUP,
+        {
+            "type": "admin.notification",
+            "payload": {"event": "dashboard_refresh"},
+        },
+    )

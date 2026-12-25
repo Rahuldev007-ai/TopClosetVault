@@ -132,3 +132,9 @@ When `DEBUG=False`, HTTPS security flags turn on automatically and can be overri
 - `SECURE_HSTS_SECONDS` (default `31536000`)
 - `SECURE_HSTS_INCLUDE_SUBDOMAINS` (default `True`)
 - `SECURE_HSTS_PRELOAD` (default `True`)
+
+## Live Support Chat & Admin Dashboard
+
+- **Support Chat**: Logged-in users can start chats at `/chat/`, exchange live messages over `/ws/chat/<id>/`, and see saved history after refresh. Staff reply directly from `/admin/core/chatconversation/`.
+- **Admin Dashboard**: Visit `/admin/` to see live cards (Users, Products, Orders, Paid non-refunded Revenue, Unread messages) and 5 Chart.js graphs with date filters (`7`, `30`, `90`, `365` days).
+- **Info & Sample Policy Pages**: `/about/`, `/faq/`, `/privacy/`, `/terms/`, and `/returns/` (policy pages are clearly labeled as sample text).

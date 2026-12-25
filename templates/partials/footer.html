@@ -36,27 +36,23 @@
       <div class="col-6 col-md-4 col-lg-2">
         <h2 class="tcv-footer-heading">Help</h2>
         <ul class="list-unstyled tcv-footer-links mb-0">
+          <li><a href="{% url 'core:about' %}">About Us</a></li>
           <li><a href="{% url 'core:contact' %}">Contact Us</a></li>
-          <li><a href="{% url 'core:home' %}#how-it-works">How It Works</a></li>
-          <li><a href="{% url 'core:home' %}#faqs">FAQs</a></li>
+          <li><a href="{% url 'core:chat_list' %}">Live Chat</a></li>
+          <li><a href="{% url 'core:faq' %}">FAQs</a></li>
+          <li><a href="{% url 'shipping:index' %}">Shipping Info</a></li>
           <li><a href="{% url 'consignments:index' %}">Sell With Us</a></li>
         </ul>
       </div>
 
       <div class="col-12 col-md-4 col-lg-2">
-        <h2 class="tcv-footer-heading">Follow Us</h2>
+        <h2 class="tcv-footer-heading">Policies</h2>
         <ul class="list-unstyled tcv-footer-links mb-0">
+          <li><a href="{% url 'core:privacy' %}">Privacy Policy</a></li>
+          <li><a href="{% url 'core:terms' %}">Terms &amp; Conditions</a></li>
+          <li><a href="{% url 'core:returns' %}">Return Policy</a></li>
           {% if site_settings.instagram_url %}
             <li><a href="{{ site_settings.instagram_url }}" target="_blank" rel="noopener">Instagram</a></li>
-          {% endif %}
-          {% if site_settings.facebook_url %}
-            <li><a href="{{ site_settings.facebook_url }}" target="_blank" rel="noopener">Facebook</a></li>
-          {% endif %}
-          {% if site_settings.x_url %}
-            <li><a href="{{ site_settings.x_url }}" target="_blank" rel="noopener">X (Twitter)</a></li>
-          {% endif %}
-          {% if not site_settings.instagram_url and not site_settings.facebook_url and not site_settings.x_url %}
-            <li><span class="tcv-footer-meta">Add links in Admin</span></li>
           {% endif %}
         </ul>
       </div>

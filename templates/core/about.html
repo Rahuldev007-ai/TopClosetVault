@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}About Us — {{ site_settings.site_name|default:"TopClosetVault" }}{% endblock %}
+{% block content %}
+<section class="tcv-section">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-12 col-lg-8">
+        <p class="tcv-eyebrow mb-2">About</p>
+        <h1 class="tcv-section-title mb-3">About {{ site_settings.site_name|default:"TopClosetVault" }}</h1>
+        <p class="tcv-section-lead mb-4">
+          {{ site_settings.site_name|default:"TopClosetVault" }} is a simple place to buy and sell pre-owned luxury fashion. Every item listed on the shop is checked manually by our team before it goes live.
+        </p>
+        <div class="tcv-form-card">
+          <h2 class="h4 mb-2">How We Work</h2>
+          <p class="mb-2">1. Sellers send details and photos of their item.</p>
+          <p class="mb-2">2. Our team checks the item and sends a clear price offer.</p>
+          <p class="mb-0">3. Once accepted and listed, buyers can order with Cash on Delivery or Razorpay Test Mode.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
