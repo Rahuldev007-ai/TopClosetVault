@@ -1,0 +1,29 @@
+{% extends "panel/base_panel.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Shipping</h1>
+  <a href="/admin/shipping/shippingsettings/" class="btn btn-sm btn-outline-dark">Charges &amp; PIN Codes</a>
+</div>
+<div class="panel-card table-responsive mb-4">
+  <h2 class="h6 mb-2">Order Shipments</h2>
+  <table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Order</th><th>Courier</th><th>Tracking #</th><th>Status</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for s in page_obj %}
+        <tr><td>{{ s.order.order_number }}</td><td>{{ s.courier_name|default:"—" }}</td><td>{{ s.tracking_number|default:"—" }}</td><td>{{ s.get_status_display }}</td><td><a href="/admin/shipping/ordershipment/{{ s.pk }}/change/" class="btn btn-sm btn-outline-dark">Manage</a></td></tr>
+      {% empty %}<tr><td colspan="5" class="text-muted">No order shipments yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="panel-card table-responsive">
+  <h2 class="h6 mb-2">Seller Item Shipments</h2>
+  <table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Item</th><th>Direction</th><th>Courier</th><th>Status</th></tr></thead>
+    <tbody>
+      {% for s in seller_shipments %}
+        <tr><td>{{ s.item.title }}</td><td>{{ s.get_direction_display }}</td><td>{{ s.courier_name|default:"—" }}</td><td>{{ s.get_status_display }}</td></tr>
+      {% empty %}<tr><td colspan="4" class="text-muted">No seller shipments yet.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

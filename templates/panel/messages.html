@@ -1,0 +1,33 @@
+{% extends "panel/base_panel.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Contact Messages</h1>
+<form method="get" class="d-flex flex-wrap gap-2 mb-3">
+  <input name="q" value="{{ q }}" class="form-control form-control-sm" style="max-width:240px;" placeholder="Ref, email, or subject">
+  <select name="status" class="form-select form-select-sm" style="max-width:160px;">
+    <option value="">All statuses</option>
+    {% for v, l in statuses %}<option value="{{ v }}" {% if status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+  </select>
+  <button class="btn btn-sm btn-outline-dark">Filter</button>
+</form>
+<div class="d-flex flex-column gap-3">
+  {% for m in page_obj %}
+    <div class="panel-card">
+      <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+        <div><strong>{{ m.subject }}</strong> &middot; <span class="text-muted small">{{ m.reference_number }} &middot; {{ m.name }} ({{ m.email }})</span></div>
+        <span class="badge bg-secondary">{{ m.get_status_display }}</span>
+      </div>
+      <p class="small mb-3">{{ m.message }}</p>
+      <form method="post" action="{% url 'panel:message_reply' pk=m.pk %}" class="row g-2 align-items-end">
+        {% csrf_token %}
+        <div class="col-12 col-md-7"><input name="admin_reply" value="{{ m.admin_reply }}" class="form-control form-control-sm" placeholder="Write reply..."></div>
+        <div class="col-6 col-md-3">
+          <select name="status" class="form-select form-select-sm">
+            {% for v, l in statuses %}<option value="{{ v }}" {% if m.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="col-6 col-md-2"><button class="btn btn-sm btn-dark w-100">Save</button></div>
+      </form>
+    </div>
+  {% empty %}<div class="panel-card text-muted">No messages found.</div>{% endfor %}
+</div>
+{% endblock %}

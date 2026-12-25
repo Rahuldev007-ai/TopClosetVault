@@ -1,0 +1,27 @@
+{% extends "panel/base_panel.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Users</h1>
+<form method="get" class="d-flex gap-2 mb-3">
+  <input name="q" value="{{ q }}" class="form-control form-control-sm" style="max-width:240px;" placeholder="Search email or name">
+  <button class="btn btn-sm btn-outline-dark">Search</button>
+</form>
+<div class="panel-card table-responsive">
+  <table class="table table-sm align-middle mb-0">
+    <thead><tr><th>Email</th><th>Name</th><th>Active</th><th>Staff</th><th>Action</th></tr></thead>
+    <tbody>
+      {% for u in page_obj %}
+        <tr>
+          <td>{{ u.email }}</td><td>{{ u.display_name }}</td><td>{{ u.is_active|yesno:"Yes,Blocked" }}</td><td>{{ u.is_staff|yesno:"Yes,No" }}</td>
+          <td>
+            {% if u.pk != request.user.pk %}
+              <form method="post" action="{% url 'panel:user_toggle_block' pk=u.pk %}" onsubmit="return confirm('Change this user status?');">
+                {% csrf_token %}<button class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">{% if u.is_active %}Block{% else %}Unblock{% endif %}</button>
+              </form>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="5" class="text-muted">No users found.</td></tr>{% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

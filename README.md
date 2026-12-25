@@ -138,3 +138,9 @@ When `DEBUG=False`, HTTPS security flags turn on automatically and can be overri
 - **Support Chat**: Logged-in users can start chats at `/chat/`, exchange live messages over `/ws/chat/<id>/`, and see saved history after refresh. Staff reply directly from `/admin/core/chatconversation/`.
 - **Admin Dashboard**: Visit `/admin/` to see live cards (Users, Products, Orders, Paid non-refunded Revenue, Unread messages) and 5 Chart.js graphs with date filters (`7`, `30`, `90`, `365` days).
 - **Info & Sample Policy Pages**: `/about/`, `/faq/`, `/privacy/`, `/terms/`, and `/returns/` (policy pages are clearly labeled as sample text).
+
+## Separate Staff Panel (`/panel/`)
+
+- **Staff Login**: `http://127.0.0.1:8000/panel/login/` (email + password, active staff only, no sign-up).
+- **Dashboard**: `http://127.0.0.1:8000/panel/` with sidebar, top bar, mobile menu, 6 stat cards, 5 live Chart.js graphs, recent orders, and recent messages.
+- **Technical Admin**: `http://127.0.0.1:8000/admin/` remains available for superuser use.

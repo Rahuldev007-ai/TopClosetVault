@@ -1,0 +1,10 @@
+{% extends "panel/base_panel.html" %}
+{% block content %}
+<h1 class="h3 mb-3">Website Content</h1>
+<div class="row g-3">
+  <div class="col-12 col-md-6 col-lg-3"><div class="panel-card"><div class="small text-muted">Site Name</div><div class="fw-semibold mb-2">{{ site.site_name }}</div><a href="/admin/core/sitesettings/1/change/" class="btn btn-sm btn-outline-dark">Edit</a></div></div>
+  <div class="col-12 col-md-6 col-lg-3"><div class="panel-card"><div class="small text-muted">Home Banners</div><div class="fs-4 fw-semibold mb-2">{{ banners_count }}</div><a href="/admin/core/homebanner/" class="btn btn-sm btn-outline-dark">Manage</a></div></div>
+  <div class="col-12 col-md-6 col-lg-3"><div class="panel-card"><div class="small text-muted">How It Works Steps</div><div class="fs-4 fw-semibold mb-2">{{ steps_count }}</div><a href="/admin/core/howitworksstep/" class="btn btn-sm btn-outline-dark">Manage</a></div></div>
+  <div class="col-12 col-md-6 col-lg-3"><div class="panel-card"><div class="small text-muted">Trust Points &amp; FAQs</div><div class="fs-4 fw-semibold mb-2">{{ trust_count }} / {{ faqs_count }}</div><a href="/admin/core/faq/" class="btn btn-sm btn-outline-dark">Manage FAQs</a></div></div>
+</div>
+{% endblock %}

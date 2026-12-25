@@ -59,6 +59,7 @@ INSTALLED_APPS = [
     "authenticity.apps.AuthenticityConfig",
     "valuation.apps.ValuationConfig",
     "shipping.apps.ShippingConfig",
+    "panel.apps.PanelConfig",
 ]
 
 MIDDLEWARE = [

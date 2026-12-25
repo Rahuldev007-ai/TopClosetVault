@@ -33,6 +33,7 @@ admin.site.index = _custom_admin_index
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("panel/", include("panel.urls", namespace="panel")),
     path("", include("core.urls", namespace="core")),
     path("accounts/", include("accounts.urls", namespace="accounts")),
     path("catalog/", include("catalog.urls", namespace="catalog")),

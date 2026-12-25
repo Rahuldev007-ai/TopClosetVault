@@ -1,0 +1,127 @@
+{% extends "panel/base_panel.html" %}
+{% block title %}Dashboard — TopClosetVault Panel{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h3 mb-0">Dashboard</h1>
+  <label class="small mb-0">
+    Date range:
+    <select id="pDaysFilter" class="form-select form-select-sm d-inline-block w-auto">
+      <option value="7">Last 7 days</option>
+      <option value="30" selected>Last 30 days</option>
+      <option value="90">Last 90 days</option>
+      <option value="365">Last 365 days</option>
+    </select>
+  </label>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2"><div class="panel-card"><div class="small text-muted">Users</div><div class="fs-4 fw-semibold" id="pc-users">{{ stats.users }}</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="panel-card"><div class="small text-muted">Products</div><div class="fs-4 fw-semibold" id="pc-products">{{ stats.products }}</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="panel-card"><div class="small text-muted">Orders</div><div class="fs-4 fw-semibold" id="pc-orders">{{ stats.orders }}</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="panel-card"><div class="small text-muted">Paid Revenue</div><div class="fs-4 fw-semibold text-success" id="pc-revenue">₹{{ stats.revenue|floatformat:0 }}</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="panel-card"><div class="small text-muted">Pending Items</div><div class="fs-4 fw-semibold">{{ stats.pending_items }}</div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="panel-card bg-dark text-white"><div class="small" style="color:#d6c08c;">Unread</div><div class="fs-4 fw-semibold" id="pc-unread">{{ stats.unread_messages }}</div></div></div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-6"><div class="panel-card"><h2 class="h6 mb-2">Sales by Day (Paid)</h2><canvas id="pChartSales" height="150"></canvas></div></div>
+  <div class="col-12 col-lg-6"><div class="panel-card"><h2 class="h6 mb-2">Orders by Status</h2><canvas id="pChartStatus" height="150"></canvas></div></div>
+  <div class="col-12 col-md-4"><div class="panel-card"><h2 class="h6 mb-2">Products by Category</h2><canvas id="pChartCats" height="170"></canvas></div></div>
+  <div class="col-12 col-md-4"><div class="panel-card"><h2 class="h6 mb-2">Payment Methods</h2><canvas id="pChartPay" height="170"></canvas></div></div>
+  <div class="col-12 col-md-4"><div class="panel-card"><h2 class="h6 mb-2">New Users</h2><canvas id="pChartUsers" height="170"></canvas></div></div>
+</div>
+
+<div class="row g-3">
+  <div class="col-12 col-lg-6">
+    <div class="panel-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 mb-0">Recent Orders</h2>
+        <a href="{% url 'panel:orders' %}" class="small">View all</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Order</th><th>Customer</th><th>Status</th><th>Total</th></tr></thead>
+          <tbody>
+            {% for o in recent_orders %}
+              <tr><td>{{ o.order_number }}</td><td>{{ o.user.email }}</td><td>{{ o.get_status_display }}</td><td>₹{{ o.total_amount|floatformat:0 }}</td></tr>
+            {% empty %}
+              <tr><td colspan="4" class="text-muted">No orders yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <div class="col-12 col-lg-6">
+    <div class="panel-card">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 mb-0">Recent Messages</h2>
+        <a href="{% url 'panel:messages' %}" class="small">View all</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-sm mb-0">
+          <thead><tr><th>Ref</th><th>Subject</th><th>Status</th></tr></thead>
+          <tbody>
+            {% for m in recent_messages %}
+              <tr><td>{{ m.reference_number }}</td><td>{{ m.subject }}</td><td>{{ m.get_status_display }}</td></tr>
+            {% empty %}
+              <tr><td colspan="3" class="text-muted">No messages yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  (function () {
+    const charts = {};
+    const palette = ["#1f1e1c", "#a6894e", "#3f7a52", "#8c6d3f", "#6b6358", "#c8b796"];
+    function draw(id, type, labels, values, label) {
+      const el = document.getElementById(id);
+      if (!el || typeof Chart === "undefined") return;
+      if (charts[id]) charts[id].destroy();
+      charts[id] = new Chart(el, {
+        type,
+        data: { labels: labels.length ? labels : ["No data"], datasets: [{ label, data: values.length ? values : [0], backgroundColor: type === "line" ? "rgba(166,137,78,0.2)" : palette, borderColor: "#1f1e1c", borderWidth: 1.5, tension: 0.25 }] },
+        options: { responsive: true, plugins: { legend: { display: type === "doughnut" } } },
+      });
+    }
+    async function load() {
+      const days = document.getElementById("pDaysFilter").value || 30;
+      const r = await fetch(`/admin-api/dashboard-stats/?days=${days}`, { cache: "no-store" });
+      if (!r.ok) return;
+      const d = await r.json();
+      document.getElementById("pc-users").textContent = d.cards.users;
+      document.getElementById("pc-products").textContent = d.cards.products;
+      document.getElementById("pc-orders").textContent = d.cards.orders;
+      document.getElementById("pc-revenue").textContent = `₹${Math.round(d.cards.revenue).toLocaleString("en-IN")}`;
+      document.getElementById("pc-unread").textContent = d.cards.unread_messages;
+      draw("pChartSales", "line", d.sales_by_day.labels, d.sales_by_day.values, "Sales (₹)");
+      draw("pChartStatus", "bar", d.orders_by_status.labels, d.orders_by_status.values, "Orders");
+      draw("pChartCats", "doughnut", d.products_by_category.labels, d.products_by_category.values, "Products");
+      draw("pChartPay", "doughnut", d.payment_methods.labels, d.payment_methods.values, "Payments");
+      draw("pChartUsers", "bar", d.new_users.labels, d.new_users.values, "New Users");
+    }
+    document.getElementById("pDaysFilter").addEventListener("change", load);
+    load();
+
+    // Live updates via staff-only WebSocket.
+    if (window.WebSocket) {
+      const proto = window.location.protocol === "https:" ? "wss" : "ws";
+      let retry = 1000;
+      function connect() {
+        const ws = new WebSocket(`${proto}://${window.location.host}/ws/admin-notifications/`);
+        ws.onopen = () => { retry = 1000; };
+        ws.onmessage = () => load();
+        ws.onclose = () => { window.setTimeout(connect, retry); retry = Math.min(retry * 2, 15000); };
+      }
+      connect();
+    }
+  })();
+</script>
+{% endblock %}
