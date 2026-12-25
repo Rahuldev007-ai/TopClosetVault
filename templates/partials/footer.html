@@ -1,0 +1,47 @@
+<footer class="tcv-footer">
+  <div class="container">
+    <div class="row g-4 pb-5 tcv-footer-top">
+      <div class="col-12 col-lg-4">
+        <a class="tcv-footer-brand" href="{% url 'core:home' %}">TopClosetVault</a>
+        <p class="tcv-footer-copy mt-3 mb-0">
+          A curated platform for buying and consigning pre-owned luxury fashion, built around careful inspection, transparent valuation, and protected delivery.
+        </p>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2 offset-lg-2">
+        <h2 class="tcv-footer-heading">Explore</h2>
+        <ul class="list-unstyled tcv-footer-links mb-0">
+          <li><a href="{% url 'catalog:index' %}">The Collection</a></li>
+          <li><a href="{% url 'core:coming_soon' feature='handbags' %}">Handbags</a></li>
+          <li><a href="{% url 'core:coming_soon' feature='watches' %}">Watches &amp; Jewelry</a></li>
+          <li><a href="{% url 'core:coming_soon' feature='apparel' %}">Ready-to-Wear</a></li>
+          <li><a href="{% url 'core:coming_soon' feature='footwear' %}">Footwear</a></li>
+        </ul>
+      </div>
+
+      <div class="col-6 col-md-4 col-lg-2">
+        <h2 class="tcv-footer-heading">Services</h2>
+        <ul class="list-unstyled tcv-footer-links mb-0">
+          <li><a href="{% url 'consignments:index' %}">Consign With Us</a></li>
+          <li><a href="{% url 'authenticity:index' %}">Authenticity</a></li>
+          <li><a href="{% url 'valuation:index' %}">Valuation</a></li>
+          <li><a href="{% url 'shipping:index' %}">Shipping</a></li>
+        </ul>
+      </div>
+
+      <div class="col-12 col-md-4 col-lg-2">
+        <h2 class="tcv-footer-heading">Client Care</h2>
+        <ul class="list-unstyled tcv-footer-links mb-0">
+          <li><a href="{% url 'accounts:index' %}">Account</a></li>
+          <li><a href="{% url 'orders:index' %}">Orders</a></li>
+          <li><a href="{% url 'cart:index' %}">Shopping Bag</a></li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-2 pt-4 tcv-footer-bottom">
+      <p class="mb-0 tcv-footer-meta">&copy; {% now "Y" %} TopClosetVault. All rights reserved.</p>
+      <p class="mb-0 tcv-footer-meta">Pre-Owned Luxury Fashion &middot; India</p>
+    </div>
+  </div>
+</footer>

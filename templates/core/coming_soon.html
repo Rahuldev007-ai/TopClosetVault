@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}{{ feature.title }} — TopClosetVault{% endblock %}
+
+{% block content %}
+<section class="tcv-coming-soon" aria-labelledby="coming-soon-heading">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-12 col-md-9 col-lg-7 text-center">
+        <p class="tcv-eyebrow mb-3">{{ feature.eyebrow }}</p>
+        <h1 id="coming-soon-heading" class="tcv-page-title mb-4">{{ feature.title }}</h1>
+        <p class="tcv-page-lead mb-4">{{ feature.description }}</p>
+        <p class="tcv-status-pill mb-5">Coming Soon</p>
+        <div class="d-flex flex-wrap justify-content-center gap-3">
+          <a href="{% url 'core:home' %}" class="btn tcv-btn-primary">Return Home</a>
+          <a href="{% url 'catalog:index' %}" class="btn tcv-btn-outline">Browse Preview</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

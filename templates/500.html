@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Server Error — TopClosetVault{% endblock %}
+
+{% block content %}
+<section class="tcv-error-section" aria-labelledby="error-500-heading">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-12 col-md-8 col-lg-6 text-center">
+        <p class="tcv-eyebrow mb-2">Error 500</p>
+        <h1 id="error-500-heading" class="tcv-page-title mb-3">Something Went Wrong</h1>
+        <p class="tcv-page-lead mb-4">
+          We encountered an unexpected issue while handling your request. Please try again shortly.
+        </p>
+        <a href="{% url 'core:home' %}" class="btn tcv-btn-primary">Back to Home</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

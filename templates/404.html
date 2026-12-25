@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block title %}Page Not Found — TopClosetVault{% endblock %}
+
+{% block content %}
+<section class="tcv-error-section" aria-labelledby="error-404-heading">
+  <div class="container">
+    <div class="row justify-content-center">
+      <div class="col-12 col-md-8 col-lg-6 text-center">
+        <p class="tcv-eyebrow mb-2">Error 404</p>
+        <h1 id="error-404-heading" class="tcv-page-title mb-3">Page Not Found</h1>
+        <p class="tcv-page-lead mb-4">
+          The page you are looking for may have moved, been retired, or does not exist.
+        </p>
+        <a href="{% url 'core:home' %}" class="btn tcv-btn-primary">Back to Home</a>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

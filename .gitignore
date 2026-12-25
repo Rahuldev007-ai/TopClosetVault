@@ -1,0 +1,36 @@
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Database
+db.sqlite3
+db.sqlite3-journal
+
+# Media uploads (keep directory structure with .gitkeep if present)
+media/products/*
+media/uploads/*
+!media/products/.gitkeep
+!media/uploads/.gitkeep
+
+# Static collection output
+staticfiles/
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.coverage
+
+# IDE / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
