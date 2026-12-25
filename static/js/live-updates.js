@@ -14,6 +14,10 @@
   let noticeTimer = null;
 
   function showNotice(text) {
+    if (typeof window.tcvToast === "function") {
+      window.tcvToast(text, "info");
+      return;
+    }
     if (!noticeEl) return;
     noticeEl.textContent = text;
     noticeEl.hidden = false;
@@ -23,9 +27,12 @@
     }, 3500);
   }
 
-  async function refreshElement(url, elementId) {
+  async function refreshElement(url, elementId, showSkeleton = false) {
     const target = document.getElementById(elementId);
     if (!target) return false;
+    if (showSkeleton && typeof window.tcvRenderSkeleton === "function") {
+      window.tcvRenderSkeleton(target, 3);
+    }
     try {
       const response = await fetch(url, {
         headers: { "X-Requested-With": "XMLHttpRequest" },
@@ -53,19 +60,19 @@
     }
 
     if (pageType === "home" && (scope === "home" || scope === "catalog" || scope === "product" || scope === "site")) {
-      updated = (await refreshElement("/partials/home/", "tcv-home-live")) || updated;
+      updated = (await refreshElement("/partials/home/", "tcv-home-live", true)) || updated;
     }
     if (pageType === "catalog" && (scope === "catalog" || scope === "product")) {
-      updated = (await refreshElement(`/catalog/partials/list/${window.location.search || ""}`, "tcv-catalog-live")) || updated;
+      updated = (await refreshElement(`/catalog/partials/list/${window.location.search || ""}`, "tcv-catalog-live", true)) || updated;
     }
     if (pageType === "product" && productSlug && (scope === "product" || scope === "catalog")) {
-      updated = (await refreshElement(`/catalog/partials/detail/${productSlug}/`, "tcv-product-live")) || updated;
+      updated = (await refreshElement(`/catalog/partials/detail/${productSlug}/`, "tcv-product-live", true)) || updated;
     }
     if (pageType === "wishlist" && (scope === "product" || scope === "catalog")) {
-      updated = (await refreshElement("/accounts/wishlist/partials/items/", "tcv-wishlist-live")) || updated;
+      updated = (await refreshElement("/accounts/wishlist/partials/items/", "tcv-wishlist-live", true)) || updated;
     }
     if (pageType === "cart" && (scope === "product" || scope === "catalog")) {
-      updated = (await refreshElement("/cart/partials/body/", "tcv-cart-live")) || updated;
+      updated = (await refreshElement("/cart/partials/body/", "tcv-cart-live", true)) || updated;
     }
 
     if (updated) showNotice("Page updated live.");

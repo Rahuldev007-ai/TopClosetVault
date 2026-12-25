@@ -908,3 +908,124 @@ button:focus-visible,
   border-color: var(--tcv-charcoal);
   color: var(--tcv-ivory);
 }
+
+/* ==========================================================================
+   Global Toast Messages & Skeleton Loading Placeholders
+   ========================================================================== */
+
+.tcv-toast-container {
+  position: fixed;
+  top: 5.25rem;
+  right: 1rem;
+  z-index: 1800;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  max-width: min(360px, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.tcv-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background-color: var(--tcv-charcoal);
+  color: var(--tcv-ivory);
+  border-left: 4px solid var(--tcv-gold);
+  padding: 0.85rem 1rem;
+  border-radius: var(--tcv-radius);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  animation: tcv-toast-in 0.22s ease;
+}
+
+.tcv-toast-success {
+  border-left-color: #3f9c5d;
+}
+
+.tcv-toast-error,
+.tcv-toast-danger {
+  border-left-color: #c94c4c;
+}
+
+.tcv-toast-warning {
+  border-left-color: #d9a036;
+}
+
+.tcv-toast-close {
+  background: transparent;
+  border: 0;
+  color: #dfd7c8;
+  font-size: 1.2rem;
+  line-height: 1;
+  padding: 0 0.15rem;
+  cursor: pointer;
+}
+
+.tcv-toast-close:hover {
+  color: var(--tcv-white);
+}
+
+@keyframes tcv-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Skeleton Loader */
+.tcv-skeleton-wrap {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1.25rem;
+  padding: 0.5rem 0;
+}
+
+.tcv-skeleton-card {
+  border: 1px solid var(--tcv-border);
+  background-color: var(--tcv-white);
+  padding: 0.85rem;
+}
+
+.tcv-skeleton-box,
+.tcv-skeleton-line {
+  background: linear-gradient(90deg, #efe9de 25%, #f8f5ee 50%, #efe9de 75%);
+  background-size: 200% 100%;
+  animation: tcv-shimmer 1.25s infinite linear;
+  border-radius: 2px;
+}
+
+.tcv-skeleton-box {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  margin-bottom: 0.85rem;
+}
+
+.tcv-skeleton-line {
+  height: 12px;
+  margin-bottom: 0.55rem;
+}
+
+.tcv-skeleton-line.is-short {
+  width: 55%;
+}
+
+.tcv-skeleton-line.is-mid {
+  width: 78%;
+}
+
+@keyframes tcv-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
