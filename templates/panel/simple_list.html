@@ -10,10 +10,19 @@
 </form>
 <div class="panel-card table-responsive">
   <table class="table table-sm align-middle mb-0">
-    <thead><tr><th>Name</th><th>Active</th><th>Action</th></tr></thead>
+    <thead><tr><th>Name</th><th>Active</th><th>Actions</th></tr></thead>
     <tbody>
       {% for obj in page_obj %}
-        <tr><td>{{ obj.name }}</td><td>{{ obj.is_active|yesno:"Yes,No" }}</td><td><a href="{{ edit_prefix }}{{ obj.pk }}/change/" class="btn btn-sm btn-outline-dark">Edit</a></td></tr>
+        <tr>
+          <td>{{ obj.name }}</td>
+          <td>{{ obj.is_active|yesno:"Yes,No" }}</td>
+          <td class="d-flex gap-2">
+            <a href="{{ edit_prefix }}{{ obj.pk }}/edit/" class="btn btn-sm btn-outline-dark">Edit</a>
+            <form method="post" action="{{ delete_prefix }}{{ obj.pk }}/delete/" data-panel-ajax data-confirm="Delete or turn off this item?">
+              {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
       {% empty %}<tr><td colspan="3" class="text-muted">No records found.</td></tr>{% endfor %}
     </tbody>
   </table>

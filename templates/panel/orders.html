@@ -15,13 +15,13 @@
     <tbody>
       {% for o in page_obj %}
         <tr>
-          <td><a href="/admin/orders/order/{{ o.pk }}/change/">{{ o.order_number }}</a></td>
+          <td><a href="{% url 'panel:order_detail' pk=o.pk %}">{{ o.order_number }}</a></td>
           <td>{{ o.user.email }}</td>
           <td>{{ o.get_payment_method_display }} ({{ o.get_payment_status_display }})</td>
           <td>₹{{ o.total_amount|floatformat:0 }}</td>
           <td>{{ o.get_status_display }}</td>
           <td>
-            <form method="post" action="{% url 'panel:order_status' pk=o.pk %}" class="d-flex gap-1">
+            <form method="post" action="{% url 'panel:order_status' pk=o.pk %}" class="d-flex gap-1" data-panel-ajax>
               {% csrf_token %}
               <select name="status" class="form-select form-select-sm" style="max-width:130px;">
                 {% for v, l in statuses %}<option value="{{ v }}" {% if o.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}

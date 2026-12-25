@@ -1,28 +1,67 @@
 {% extends "panel/base_panel.html" %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Shipping</h1>
-  <a href="/admin/shipping/shippingsettings/" class="btn btn-sm btn-outline-dark">Charges &amp; PIN Codes</a>
+<h1 class="h3 mb-3">Shipping</h1>
+<div class="row g-3 mb-4">
+  <div class="col-12 col-lg-6">
+    <div class="panel-card">
+      <h2 class="h6 mb-3">Shipping Charges</h2>
+      <form method="post" action="{% url 'panel:shipping_settings' %}" data-panel-ajax>
+        {% csrf_token %}
+        {% for f in settings_form %}
+          <div class="mb-2"><label class="form-label small fw-semibold">{{ f.label }}</label>{{ f }}</div>
+        {% endfor %}
+        <button class="btn btn-sm btn-dark">Save Charges</button>
+      </form>
+    </div>
+  </div>
+  <div class="col-12 col-lg-6">
+    <div class="panel-card">
+      <h2 class="h6 mb-3">Serviceable PIN Codes</h2>
+      <form method="post" action="{% url 'panel:pincode_add' %}" class="row g-2 mb-3" data-panel-ajax>
+        {% csrf_token %}
+        <div class="col-4">{{ pin_form.pincode }}</div>
+        <div class="col-4">{{ pin_form.city }}</div>
+        <div class="col-4"><button class="btn btn-sm btn-dark w-100">Add PIN</button></div>
+      </form>
+      <div class="d-flex flex-wrap gap-2">
+        {% for pin in pins %}
+          <form method="post" action="{% url 'panel:pincode_delete' pk=pin.pk %}" data-panel-ajax data-confirm="Remove PIN code {{ pin.pincode }}?">
+            {% csrf_token %}
+            <button class="btn btn-sm btn-outline-secondary">{{ pin.pincode }} &times;</button>
+          </form>
+        {% empty %}<span class="text-muted small">All valid PIN codes allowed until you add specific ones.</span>{% endfor %}
+      </div>
+    </div>
+  </div>
 </div>
+
 <div class="panel-card table-responsive mb-4">
   <h2 class="h6 mb-2">Order Shipments</h2>
   <table class="table table-sm align-middle mb-0">
     <thead><tr><th>Order</th><th>Courier</th><th>Tracking #</th><th>Status</th><th>Action</th></tr></thead>
     <tbody>
       {% for s in page_obj %}
-        <tr><td>{{ s.order.order_number }}</td><td>{{ s.courier_name|default:"—" }}</td><td>{{ s.tracking_number|default:"—" }}</td><td>{{ s.get_status_display }}</td><td><a href="/admin/shipping/ordershipment/{{ s.pk }}/change/" class="btn btn-sm btn-outline-dark">Manage</a></td></tr>
+        <tr><td>{{ s.order.order_number }}</td><td>{{ s.courier_name|default:"—" }}</td><td>{{ s.tracking_number|default:"—" }}</td><td>{{ s.get_status_display }}</td><td><a href="{% url 'panel:shipment_edit' pk=s.pk %}" class="btn btn-sm btn-outline-dark">Manage</a></td></tr>
       {% empty %}<tr><td colspan="5" class="text-muted">No order shipments yet.</td></tr>{% endfor %}
     </tbody>
   </table>
 </div>
+
 <div class="panel-card table-responsive">
   <h2 class="h6 mb-2">Seller Item Shipments</h2>
   <table class="table table-sm align-middle mb-0">
-    <thead><tr><th>Item</th><th>Direction</th><th>Courier</th><th>Status</th></tr></thead>
+    <thead><tr><th>Item</th><th>Direction</th><th>Courier</th><th>Status</th><th>Action</th></tr></thead>
     <tbody>
       {% for s in seller_shipments %}
-        <tr><td>{{ s.item.title }}</td><td>{{ s.get_direction_display }}</td><td>{{ s.courier_name|default:"—" }}</td><td>{{ s.get_status_display }}</td></tr>
-      {% empty %}<tr><td colspan="4" class="text-muted">No seller shipments yet.</td></tr>{% endfor %}
+        <tr>
+          <td>{{ s.item.title }}</td><td>{{ s.get_direction_display }}</td><td>{{ s.courier_name|default:"—" }}</td><td>{{ s.get_status_display }}</td>
+          <td>
+            {% if s.status != "received" %}
+              <form method="post" action="{% url 'panel:consignment_receive' pk=s.pk %}" data-panel-ajax>{% csrf_token %}<button class="btn btn-sm btn-dark">Mark Received</button></form>
+            {% else %}—{% endif %}
+          </td>
+        </tr>
+      {% empty %}<tr><td colspan="5" class="text-muted">No seller shipments yet.</td></tr>{% endfor %}
     </tbody>
   </table>
 </div>

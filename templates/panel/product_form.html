@@ -1,0 +1,53 @@
+{% extends "panel/base_panel.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">{% if product %}Edit Product{% else %}Add Product{% endif %}</h1>
+  <a href="{% url 'panel:products' %}" class="btn btn-sm btn-outline-dark">&larr; Back</a>
+</div>
+<div class="row g-3">
+  <div class="col-12 col-lg-7">
+    <div class="panel-card">
+      <form method="post" data-panel-ajax novalidate>
+        {% csrf_token %}
+        {% if updated_token %}<input type="hidden" name="_updated_at" value="{{ updated_token }}">{% endif %}
+        {% for field in form %}
+          {% if field.field.widget.input_type == "checkbox" %}
+            <div class="form-check mb-3">{{ field }} <label class="form-check-label" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+          {% else %}
+            <div class="mb-3"><label class="form-label small fw-semibold" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>
+          {% endif %}
+        {% endfor %}
+        <button type="submit" class="btn btn-dark">Save Product</button>
+      </form>
+    </div>
+  </div>
+  {% if product %}
+    <div class="col-12 col-lg-5">
+      <div class="panel-card mb-3">
+        <h2 class="h6 mb-3">Product Photos</h2>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          {% for img in images %}
+            <div class="border p-1 text-center">
+              <img src="{{ img.image.url }}" alt="{{ img.alt_text }}" style="width:80px;height:80px;object-fit:cover;display:block;">
+              <form method="post" action="{% url 'panel:product_image_delete' image_pk=img.pk %}" data-panel-ajax data-confirm="Delete this photo?" class="mt-1">
+                {% csrf_token %}<button class="btn btn-sm btn-outline-danger py-0 px-2">Delete</button>
+              </form>
+            </div>
+          {% empty %}<p class="text-muted small mb-0">No photos uploaded yet.</p>{% endfor %}
+        </div>
+        <form method="post" enctype="multipart/form-data" action="{% url 'panel:product_image_add' pk=product.pk %}" data-panel-ajax>
+          {% csrf_token %}
+          {% for field in image_form %}
+            {% if field.field.widget.input_type == "checkbox" %}
+              <div class="form-check mb-2">{{ field }} <label class="form-check-label small" for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+            {% else %}
+              <div class="mb-2"><label class="form-label small" for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>
+            {% endif %}
+          {% endfor %}
+          <button type="submit" class="btn btn-sm btn-dark">Upload Photo</button>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

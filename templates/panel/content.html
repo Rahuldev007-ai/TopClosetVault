@@ -1,10 +1,63 @@
 {% extends "panel/base_panel.html" %}
 {% block content %}
 <h1 class="h3 mb-3">Website Content</h1>
+<div class="panel-card mb-4">
+  <h2 class="h6 mb-3">Website Settings</h2>
+  <form method="post" enctype="multipart/form-data" data-panel-ajax>
+    {% csrf_token %}
+    <div class="row g-2">
+      {% for f in site_form %}
+        <div class="col-12 col-md-6"><label class="form-label small fw-semibold">{{ f.label }}</label>{{ f }}</div>
+      {% endfor %}
+    </div>
+    <button type="submit" class="btn btn-sm btn-dark mt-3">Save Settings</button>
+  </form>
+</div>
+
 <div class="row g-3">
-  <div class="col-12 col-md-6 col-lg-3"><div class="panel-card"><div class="small text-muted">Site Name</div><div class="fw-semibold mb-2">{{ site.site_name }}</div><a href="/admin/core/sitesettings/1/change/" class="btn btn-sm btn-outline-dark">Edit</a></div></div>
-  <div class="col-12 col-md-6 col-lg-3"><div class="panel-card"><div class="small text-muted">Home Banners</div><div class="fs-4 fw-semibold mb-2">{{ banners_count }}</div><a href="/admin/core/homebanner/" class="btn btn-sm btn-outline-dark">Manage</a></div></div>
-  <div class="col-12 col-md-6 col-lg-3"><div class="panel-card"><div class="small text-muted">How It Works Steps</div><div class="fs-4 fw-semibold mb-2">{{ steps_count }}</div><a href="/admin/core/howitworksstep/" class="btn btn-sm btn-outline-dark">Manage</a></div></div>
-  <div class="col-12 col-md-6 col-lg-3"><div class="panel-card"><div class="small text-muted">Trust Points &amp; FAQs</div><div class="fs-4 fw-semibold mb-2">{{ trust_count }} / {{ faqs_count }}</div><a href="/admin/core/faq/" class="btn btn-sm btn-outline-dark">Manage FAQs</a></div></div>
+  <div class="col-12 col-lg-6">
+    <div class="panel-card">
+      <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h6 mb-0">Home Banners</h2><a href="{% url 'panel:content_add' kind='banner' %}" class="btn btn-sm btn-dark">Add</a></div>
+      {% for b in banners %}
+        <div class="d-flex justify-content-between align-items-center border-bottom py-2 small">
+          <span>{{ b.title }}</span>
+          <span class="d-flex gap-1"><a href="{% url 'panel:content_edit' kind='banner' pk=b.pk %}" class="btn btn-sm btn-outline-dark py-0">Edit</a><form method="post" action="{% url 'panel:content_delete' kind='banner' pk=b.pk %}" data-panel-ajax data-confirm="Delete banner?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger py-0">Del</button></form></span>
+        </div>
+      {% empty %}<p class="small text-muted mb-0">No banners.</p>{% endfor %}
+    </div>
+  </div>
+  <div class="col-12 col-lg-6">
+    <div class="panel-card">
+      <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h6 mb-0">FAQs</h2><a href="{% url 'panel:content_add' kind='faq' %}" class="btn btn-sm btn-dark">Add</a></div>
+      {% for f in faqs %}
+        <div class="d-flex justify-content-between align-items-center border-bottom py-2 small">
+          <span>{{ f.question }}</span>
+          <span class="d-flex gap-1"><a href="{% url 'panel:content_edit' kind='faq' pk=f.pk %}" class="btn btn-sm btn-outline-dark py-0">Edit</a><form method="post" action="{% url 'panel:content_delete' kind='faq' pk=f.pk %}" data-panel-ajax data-confirm="Delete FAQ?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger py-0">Del</button></form></span>
+        </div>
+      {% empty %}<p class="small text-muted mb-0">No FAQs.</p>{% endfor %}
+    </div>
+  </div>
+  <div class="col-12 col-lg-6">
+    <div class="panel-card">
+      <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h6 mb-0">How It Works Steps</h2><a href="{% url 'panel:content_add' kind='step' %}" class="btn btn-sm btn-dark">Add</a></div>
+      {% for s in steps %}
+        <div class="d-flex justify-content-between align-items-center border-bottom py-2 small">
+          <span>{{ s.step_number }}. {{ s.title }}</span>
+          <span class="d-flex gap-1"><a href="{% url 'panel:content_edit' kind='step' pk=s.pk %}" class="btn btn-sm btn-outline-dark py-0">Edit</a><form method="post" action="{% url 'panel:content_delete' kind='step' pk=s.pk %}" data-panel-ajax data-confirm="Delete step?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger py-0">Del</button></form></span>
+        </div>
+      {% empty %}<p class="small text-muted mb-0">No steps.</p>{% endfor %}
+    </div>
+  </div>
+  <div class="col-12 col-lg-6">
+    <div class="panel-card">
+      <div class="d-flex justify-content-between align-items-center mb-2"><h2 class="h6 mb-0">Trust Points</h2><a href="{% url 'panel:content_add' kind='trust' %}" class="btn btn-sm btn-dark">Add</a></div>
+      {% for t in trust_points %}
+        <div class="d-flex justify-content-between align-items-center border-bottom py-2 small">
+          <span>{{ t.title }}</span>
+          <span class="d-flex gap-1"><a href="{% url 'panel:content_edit' kind='trust' pk=t.pk %}" class="btn btn-sm btn-outline-dark py-0">Edit</a><form method="post" action="{% url 'panel:content_delete' kind='trust' pk=t.pk %}" data-panel-ajax data-confirm="Delete trust point?">{% csrf_token %}<button class="btn btn-sm btn-outline-danger py-0">Del</button></form></span>
+        </div>
+      {% empty %}<p class="small text-muted mb-0">No trust points.</p>{% endfor %}
+    </div>
+  </div>
 </div>
 {% endblock %}

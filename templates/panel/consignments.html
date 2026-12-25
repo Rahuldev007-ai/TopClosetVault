@@ -14,7 +14,7 @@
     <thead><tr><th>Item</th><th>Seller</th><th>Expected</th><th>Status</th><th>Action</th></tr></thead>
     <tbody>
       {% for i in page_obj %}
-        <tr><td>{{ i.title }}</td><td>{{ i.seller.email }}</td><td>₹{{ i.expected_price|floatformat:0 }}</td><td>{{ i.get_status_display }}</td><td><a href="/admin/consignments/consignmentitem/{{ i.pk }}/change/" class="btn btn-sm btn-outline-dark">Review</a></td></tr>
+        <tr><td>{{ i.title }}</td><td>{{ i.seller.email }}</td><td>₹{{ i.expected_price|floatformat:0 }}</td><td>{{ i.get_status_display }}</td><td><a href="{% url 'panel:consignment_review' pk=i.pk %}" class="btn btn-sm btn-outline-dark">Review</a></td></tr>
       {% empty %}<tr><td colspan="5" class="text-muted">No consignment items found.</td></tr>{% endfor %}
     </tbody>
   </table>

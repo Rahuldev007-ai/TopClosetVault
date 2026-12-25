@@ -7,17 +7,18 @@
 </form>
 <div class="panel-card table-responsive">
   <table class="table table-sm align-middle mb-0">
-    <thead><tr><th>Email</th><th>Name</th><th>Active</th><th>Staff</th><th>Action</th></tr></thead>
+    <thead><tr><th>Email</th><th>Name</th><th>Active</th><th>Staff</th><th>Actions</th></tr></thead>
     <tbody>
       {% for u in page_obj %}
         <tr>
           <td>{{ u.email }}</td><td>{{ u.display_name }}</td><td>{{ u.is_active|yesno:"Yes,Blocked" }}</td><td>{{ u.is_staff|yesno:"Yes,No" }}</td>
-          <td>
+          <td class="d-flex gap-2">
+            <a href="{% url 'panel:user_edit' pk=u.pk %}" class="btn btn-sm btn-outline-dark">Edit</a>
             {% if u.pk != request.user.pk %}
-              <form method="post" action="{% url 'panel:user_toggle_block' pk=u.pk %}" onsubmit="return confirm('Change this user status?');">
+              <form method="post" action="{% url 'panel:user_toggle_block' pk=u.pk %}" data-panel-ajax data-confirm="Change this user status?">
                 {% csrf_token %}<button class="btn btn-sm {% if u.is_active %}btn-outline-danger{% else %}btn-outline-success{% endif %}">{% if u.is_active %}Block{% else %}Unblock{% endif %}</button>
               </form>
-            {% else %}—{% endif %}
+            {% endif %}
           </td>
         </tr>
       {% empty %}<tr><td colspan="5" class="text-muted">No users found.</td></tr>{% endfor %}

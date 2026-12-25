@@ -36,10 +36,6 @@
         <a href="{% url 'panel:chats' %}" class="{% if active_nav == 'chats' %}active{% endif %}">Live Chats</a>
         <a href="{% url 'panel:users' %}" class="{% if active_nav == 'users' %}active{% endif %}">Users</a>
         <a href="{% url 'panel:content' %}" class="{% if active_nav == 'content' %}active{% endif %}">Website Content</a>
-        {% if request.user.is_superuser %}
-          <hr class="border-secondary my-2">
-          <a href="/admin/">Django Admin</a>
-        {% endif %}
       </nav>
     </aside>
 
@@ -73,7 +69,9 @@
     </div>
   </div>
 
+  {% load static %}
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{% static 'js/panel.js' %}"></script>
   <script>
     const btn = document.getElementById("panelMenuBtn");
     const sb = document.getElementById("panelSidebar");

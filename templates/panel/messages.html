@@ -17,7 +17,7 @@
         <span class="badge bg-secondary">{{ m.get_status_display }}</span>
       </div>
       <p class="small mb-3">{{ m.message }}</p>
-      <form method="post" action="{% url 'panel:message_reply' pk=m.pk %}" class="row g-2 align-items-end">
+      <form method="post" action="{% url 'panel:message_reply' pk=m.pk %}" class="row g-2 align-items-end" data-panel-ajax>
         {% csrf_token %}
         <div class="col-12 col-md-7"><input name="admin_reply" value="{{ m.admin_reply }}" class="form-control form-control-sm" placeholder="Write reply..."></div>
         <div class="col-6 col-md-3">

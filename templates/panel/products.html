@@ -2,7 +2,7 @@
 {% block content %}
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
   <h1 class="h3 mb-0">Products</h1>
-  <a href="/admin/catalog/product/add/" class="btn btn-sm btn-dark">Add Product</a>
+  <a href="{% url 'panel:product_add' %}" class="btn btn-sm btn-dark">Add Product</a>
 </div>
 <form method="get" class="d-flex flex-wrap gap-2 mb-3">
   <input name="q" value="{{ q }}" class="form-control form-control-sm" style="max-width:240px;" placeholder="Search name or brand">
@@ -20,8 +20,8 @@
         <tr>
           <td>{{ p.name }}</td><td>{{ p.brand.name }}</td><td>{{ p.category.name }}</td><td>₹{{ p.price|floatformat:0 }}</td><td>{{ p.get_status_display }}</td>
           <td class="d-flex gap-2">
-            <a href="/admin/catalog/product/{{ p.pk }}/change/" class="btn btn-sm btn-outline-dark">Edit</a>
-            <form method="post" action="{% url 'panel:product_delete' pk=p.pk %}" onsubmit="return confirm('Delete this product?');">
+            <a href="{% url 'panel:product_edit' pk=p.pk %}" class="btn btn-sm btn-outline-dark">Edit</a>
+            <form method="post" action="{% url 'panel:product_delete' pk=p.pk %}" data-panel-ajax data-confirm="Delete or deactivate this product?">
               {% csrf_token %}<button class="btn btn-sm btn-outline-danger">Delete</button>
             </form>
           </td>

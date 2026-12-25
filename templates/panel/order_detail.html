@@ -1,0 +1,41 @@
+{% extends "panel/base_panel.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Order {{ order.order_number }}</h1>
+  <a href="{% url 'panel:orders' %}" class="btn btn-sm btn-outline-dark">&larr; Back</a>
+</div>
+<div class="row g-3">
+  <div class="col-12 col-lg-7">
+    <div class="panel-card mb-3">
+      <h2 class="h6 mb-2">Items</h2>
+      {% for item in order.items.all %}
+        <div class="d-flex justify-content-between border-bottom py-2 small">
+          <span>{{ item.product_name }} ({{ item.brand_name }})</span>
+          <strong>₹{{ item.price|floatformat:0 }}</strong>
+        </div>
+      {% endfor %}
+      <div class="d-flex justify-content-between pt-2">
+        <span>Shipping: ₹{{ order.shipping_charge|floatformat:0 }}</span>
+        <strong>Total: ₹{{ order.total_amount|floatformat:0 }}</strong>
+      </div>
+    </div>
+    <div class="panel-card">
+      <h2 class="h6 mb-2">Delivery Address</h2>
+      <p class="small mb-0">{{ order.shipping_full_name }} &middot; {{ order.shipping_phone }}<br>{{ order.shipping_street }}, {{ order.shipping_city }}, {{ order.shipping_state }} — {{ order.shipping_pincode }}</p>
+    </div>
+  </div>
+  <div class="col-12 col-lg-5">
+    <div class="panel-card mb-3">
+      <h2 class="h6 mb-2">Status</h2>
+      <form method="post" action="{% url 'panel:order_status' pk=order.pk %}" class="d-flex gap-2" data-panel-ajax>
+        {% csrf_token %}
+        <select name="status" class="form-select form-select-sm">
+          {% for v, l in statuses %}<option value="{{ v }}" {% if order.status == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+        </select>
+        <button class="btn btn-sm btn-dark">Save</button>
+      </form>
+      {% if shipment %}<a href="{% url 'panel:shipment_edit' pk=shipment.pk %}" class="btn btn-sm btn-outline-dark mt-3">Manage Shipment</a>{% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
