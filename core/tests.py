@@ -366,3 +366,71 @@ class ValidatorTests(TestCase):
         for invalid in ["5876543210", "987654321", "+19876543210", "abc"]:
             with self.assertRaises(ValidationError):
                 validate_indian_phone_number(invalid)
+
+
+class PublicStorefrontTests(TestCase):
+    def test_all_public_storefront_pages_load_with_common_layout(self):
+        pages = [
+            ("core:home", "TopClosetVault"),
+            ("core:about", "About"),
+            ("core:contact", "Contact"),
+            ("core:how_it_works", "How Consignment Works"),
+            ("core:support", "Customer Support"),
+            ("core:faq", "FAQ"),
+            ("core:privacy", "Privacy Policy"),
+            ("core:terms", "Terms"),
+            ("core:returns", "Return Policy"),
+        ]
+        for url_name, expected_text in pages:
+            resp = self.client.get(reverse(url_name))
+            self.assertEqual(resp.status_code, 200, f"{url_name} returned {resp.status_code}")
+            self.assertContains(resp, expected_text)
+            # Common layout: search entry point + key navigation links
+            self.assertContains(resp, 'role="search"')
+            self.assertContains(resp, reverse("catalog:index"))
+            self.assertContains(resp, reverse("core:how_it_works"))
+            self.assertContains(resp, reverse("core:support"))
+            self.assertContains(resp, reverse("consignments:index"))
+            self.assertContains(resp, reverse("accounts:signup"))
+
+    def test_how_consignment_works_and_support_render_db_content(self):
+        from core.models import FAQ, HowItWorksStep, TrustPoint
+
+        HowItWorksStep.objects.create(
+            step_number=1,
+            title="Share Photos Online",
+            description="Upload 3 to 8 clear photos of your luxury item.",
+            is_active=True,
+        )
+        TrustPoint.objects.create(
+            title="Manual Staff Checks",
+            description="Every item is reviewed by our team before listing.",
+            is_active=True,
+        )
+        FAQ.objects.create(
+            question="Can I cancel my order?",
+            answer="Yes, before it is shipped.",
+            is_active=True,
+        )
+
+        resp_how = self.client.get(reverse("core:how_it_works"))
+        self.assertContains(resp_how, "Share Photos Online")
+        self.assertContains(resp_how, "Manual Staff Checks")
+
+        resp_sup = self.client.get(reverse("core:support"))
+        self.assertContains(resp_sup, "Can I cancel my order?")
+        self.assertContains(resp_sup, "Yes, before it is shipped.")
+
+    def test_storefront_static_images_exist(self):
+        from django.contrib.staticfiles import finders
+
+        for path in [
+            "css/styles.css",
+            "js/main.js",
+            "images/hero-luxury.jpg",
+            "images/category-handbags.jpg",
+            "images/category-apparel.jpg",
+            "images/category-footwear.jpg",
+            "images/category-watches.jpg",
+        ]:
+            self.assertIsNotNone(finders.find(path), f"Missing static file: {path}")

@@ -172,6 +172,23 @@ def about_page(request: HttpRequest) -> HttpResponse:
     return render(request, "core/about.html")
 
 
+def how_it_works_page(request: HttpRequest) -> HttpResponse:
+    """Public guide explaining how consignment, manual checks, and offers work."""
+    steps = list(HowItWorksStep.objects.filter(is_active=True).order_by("step_number", "id"))
+    trust_points = list(TrustPoint.objects.filter(is_active=True).order_by("sort_order", "id"))
+    return render(
+        request,
+        "core/how_consignment_works.html",
+        {"steps": steps, "trust_points": trust_points},
+    )
+
+
+def support_page(request: HttpRequest) -> HttpResponse:
+    """Customer support hub linking to contact, chat, FAQs, orders, and policies."""
+    faqs = list(FAQ.objects.filter(is_active=True).order_by("sort_order", "id")[:6])
+    return render(request, "core/support.html", {"faqs": faqs})
+
+
 def faq_page(request: HttpRequest) -> HttpResponse:
     faqs = list(FAQ.objects.filter(is_active=True).order_by("sort_order", "id"))
     return render(request, "core/faq.html", {"faqs": faqs})

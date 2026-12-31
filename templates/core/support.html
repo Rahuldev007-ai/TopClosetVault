@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Customer Support — {{ site_settings.site_name|default:"TopClosetVault" }}{% endblock %}
+{% block meta_description %}Get help with orders, shipping, returns, accounts, and consignments at {{ site_settings.site_name|default:"TopClosetVault" }}.{% endblock %}
+
+{% block content %}
+<section class="tcv-section">
+  <div class="container">
+    <div class="row justify-content-center mb-5">
+      <div class="col-12 col-lg-8 text-center">
+        <p class="tcv-eyebrow mb-2">Help Center</p>
+        <h1 class="tcv-section-title mb-3">Customer Support</h1>
+        <p class="tcv-section-lead mb-0">
+          Need help with an order, consignment, delivery PIN code, or your account? Choose the fastest way to reach us below.
+        </p>
+      </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="tcv-form-card h-100 d-flex flex-column">
+          <h2 class="h5 mb-2">Contact Form</h2>
+          <p class="text-muted flex-grow-1">Send a message about shopping, sizing, or consignment questions.</p>
+          <a href="{% url 'core:contact' %}" class="btn tcv-btn-outline mt-2">Send a Message</a>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="tcv-form-card h-100 d-flex flex-column">
+          <h2 class="h5 mb-2">Live Chat</h2>
+          <p class="text-muted flex-grow-1">Signed-in members can chat directly with our staff in real time.</p>
+          <a href="{% url 'core:chat_list' %}" class="btn tcv-btn-outline mt-2">Open Chat</a>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="tcv-form-card h-100 d-flex flex-column">
+          <h2 class="h5 mb-2">Orders &amp; Delivery</h2>
+          <p class="text-muted flex-grow-1">Track your shipment status or check delivery options for your area.</p>
+          <div class="d-flex flex-column gap-2 mt-2">
+            <a href="{% url 'orders:index' %}" class="btn tcv-btn-outline">My Orders</a>
+            <a href="{% url 'shipping:index' %}" class="btn tcv-btn-outline">Shipping Info</a>
+          </div>
+        </div>
+      </div>
+      <div class="col-12 col-md-6 col-lg-3">
+        <div class="tcv-form-card h-100 d-flex flex-column">
+          <h2 class="h5 mb-2">Policies &amp; Account</h2>
+          <p class="text-muted flex-grow-1">Read return rules, privacy details, or manage your messages.</p>
+          <div class="d-flex flex-column gap-2 mt-2">
+            <a href="{% url 'core:returns' %}" class="btn tcv-btn-outline">Return Policy</a>
+            <a href="{% url 'core:my_messages' %}" class="btn tcv-btn-outline">My Messages</a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-4 align-items-start">
+      <div class="col-12 col-lg-5">
+        <div class="tcv-form-card">
+          <h2 class="h4 mb-3">Direct Contact Details</h2>
+          {% if site_settings.contact_email or site_settings.contact_phone or site_settings.contact_address %}
+            {% if site_settings.contact_email %}
+              <p class="mb-2"><strong>Email:</strong> <a href="mailto:{{ site_settings.contact_email }}">{{ site_settings.contact_email }}</a></p>
+            {% endif %}
+            {% if site_settings.contact_phone %}
+              <p class="mb-2"><strong>Phone:</strong> <a href="tel:{{ site_settings.contact_phone }}">{{ site_settings.contact_phone }}</a></p>
+            {% endif %}
+            {% if site_settings.contact_address %}
+              <p class="mb-0"><strong>Address:</strong> {{ site_settings.contact_address }}</p>
+            {% endif %}
+          {% else %}
+            <p class="text-muted mb-3">Please use the contact form or live chat and our team will respond as soon as possible.</p>
+          {% endif %}
+          <hr class="my-3">
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'core:how_it_works' %}" class="btn tcv-btn-outline btn-sm">How Consignment Works</a>
+            <a href="{% url 'catalog:index' %}" class="btn tcv-btn-outline btn-sm">Shop Collection</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-12 col-lg-7">
+        <div class="tcv-form-card">
+          <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h4 mb-0">Common Questions</h2>
+            <a href="{% url 'core:faq' %}" class="tcv-action-link">View All FAQs</a>
+          </div>
+          {% if faqs %}
+            <div class="accordion tcv-accordion" id="supportFaqAccordion">
+              {% for faq in faqs %}
+                <div class="accordion-item">
+                  <h3 class="accordion-header" id="supFaqHead{{ faq.id }}">
+                    <button
+                      class="accordion-button {% if not forloop.first %}collapsed{% endif %}"
+                      type="button"
+                      data-bs-toggle="collapse"
+                      data-bs-target="#supFaqBody{{ faq.id }}"
+                      aria-expanded="{% if forloop.first %}true{% else %}false{% endif %}"
+                      aria-controls="supFaqBody{{ faq.id }}"
+                    >
+                      {{ faq.question }}
+                    </button>
+                  </h3>
+                  <div
+                    id="supFaqBody{{ faq.id }}"
+                    class="accordion-collapse collapse {% if forloop.first %}show{% endif %}"
+                    aria-labelledby="supFaqHead{{ faq.id }}"
+                    data-bs-parent="#supportFaqAccordion"
+                  >
+                    <div class="accordion-body">{{ faq.answer }}</div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            <p class="text-muted mb-0">No FAQs have been added yet. Feel free to send us a message on the Contact page.</p>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

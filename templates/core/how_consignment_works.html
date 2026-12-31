@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}How Consignment Works — {{ site_settings.site_name|default:"TopClosetVault" }}{% endblock %}
+{% block meta_description %}Learn how to consign pre-owned luxury fashion with {{ site_settings.site_name|default:"TopClosetVault" }}. Manual authenticity checks, clear price offers, and tracked shipping.{% endblock %}
+
+{% block content %}
+<section class="tcv-section">
+  <div class="container">
+    <div class="row align-items-center g-4 mb-5">
+      <div class="col-12 col-lg-7">
+        <p class="tcv-eyebrow mb-2">Consignment Guide</p>
+        <h1 class="tcv-section-title mb-3">How Consignment Works</h1>
+        <p class="tcv-section-lead mb-4">
+          Sell your pre-owned luxury pieces safely in a few simple steps. Every item is checked manually by our team before it goes live on the storefront.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{% url 'consignments:index' %}" class="btn tcv-btn-primary">Start Selling</a>
+          <a href="{% url 'accounts:signup' %}" class="btn tcv-btn-outline">Create an Account</a>
+          <a href="{% url 'core:contact' %}" class="btn tcv-btn-outline">Ask a Question</a>
+        </div>
+      </div>
+      <div class="col-12 col-lg-5">
+        <img
+          src="{% static 'images/hero-luxury.jpg' %}"
+          alt="Curated pre-owned luxury fashion pieces"
+          class="img-fluid w-100"
+          style="aspect-ratio: 4 / 3; object-fit: cover; border: 1px solid var(--tcv-border);"
+          loading="lazy"
+        >
+      </div>
+    </div>
+
+    <div class="row g-4 mb-5">
+      {% if steps %}
+        {% for step in steps %}
+          <div class="col-12 col-md-6 col-lg-3">
+            <div class="tcv-form-card h-100">
+              <p class="tcv-eyebrow mb-2">Step {{ step.step_number }}</p>
+              <h2 class="h5 mb-2">{{ step.title }}</h2>
+              <p class="mb-0 text-muted">{{ step.description }}</p>
+            </div>
+          </div>
+        {% endfor %}
+      {% else %}
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="tcv-form-card h-100">
+            <p class="tcv-eyebrow mb-2">Step 1</p>
+            <h2 class="h5 mb-2">Submit Your Item</h2>
+            <p class="mb-0 text-muted">Share the category, brand, condition, expected price, and 3 to 8 clear photos. You can also attach a purchase bill privately.</p>
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="tcv-form-card h-100">
+            <p class="tcv-eyebrow mb-2">Step 2</p>
+            <h2 class="h5 mb-2">Manual Authenticity Check</h2>
+            <p class="mb-0 text-muted">Send the item when requested. Our staff inspects it manually and records Pass, Fail, or Need More Details.</p>
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="tcv-form-card h-100">
+            <p class="tcv-eyebrow mb-2">Step 3</p>
+            <h2 class="h5 mb-2">Review Your Price Offer</h2>
+            <p class="mb-0 text-muted">We share a suggested selling price, commission percentage, and exactly how much you will earn before you accept.</p>
+          </div>
+        </div>
+        <div class="col-12 col-md-6 col-lg-3">
+          <div class="tcv-form-card h-100">
+            <p class="tcv-eyebrow mb-2">Step 4</p>
+            <h2 class="h5 mb-2">List &amp; Earn</h2>
+            <p class="mb-0 text-muted">Once you accept, we list the item on the shop. When it is delivered to the buyer, your earnings are recorded clearly.</p>
+          </div>
+        </div>
+      {% endif %}
+    </div>
+
+    {% if trust_points %}
+      <div class="row g-4 mb-5">
+        <div class="col-12">
+          <h2 class="h3 mb-1">Why Sell With Us</h2>
+          <p class="text-muted mb-3">Built for transparency, privacy, and peace of mind.</p>
+        </div>
+        {% for point in trust_points %}
+          <div class="col-12 col-md-4">
+            <div class="tcv-form-card h-100">
+              <h3 class="h5 mb-2">{{ point.title }}</h3>
+              <p class="mb-0 text-muted">{{ point.description }}</p>
+            </div>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div class="tcv-form-card">
+      <div class="row align-items-center g-3">
+        <div class="col-12 col-lg-8">
+          <h2 class="h4 mb-1">Ready to list a piece or shop authenticated finds?</h2>
+          <p class="text-muted mb-0">
+            Purchase bills remain private to you and staff. You can withdraw an item any time before it is listed.
+          </p>
+        </div>
+        <div class="col-12 col-lg-4 d-flex flex-wrap justify-content-lg-end gap-2">
+          <a href="{% url 'consignments:index' %}" class="btn tcv-btn-primary">Consign an Item</a>
+          <a href="{% url 'catalog:index' %}" class="btn tcv-btn-outline">Browse Shop</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
